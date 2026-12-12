@@ -10,8 +10,10 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-[2rem] leading-tight font-semibold">Profile</h1>
-      <section className="flex flex-col gap-5 rounded-[28px] bg-card p-5">
+      <section className="rounded-[28px] bg-card p-5">
         <ThemeSwitch />
+      </section>
+      <section className="rounded-[28px] bg-card p-5">
         <PhotoSwitch />
       </section>
       <section className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
