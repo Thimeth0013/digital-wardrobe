@@ -19,7 +19,8 @@ This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers t
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`)
 - `npx vitest run <file>`: one test file; add `-t "<test name>"` for a single test
-- `npm run test:integration`: `*.integration.test.ts` against the real MongoDB and Cloudinary in `.env.local`, using throwaway `itest…` user ids and cleaning up. Run it after touching `src/lib/db/*` or `src/lib/images/storage.ts`.
+- `npm run test:integration`: `*.integration.test.ts` against the real MongoDB and Cloudinary in `.env.local`, using throwaway `itest…` user ids and cleaning up. Run it after touching `src/lib/db/*` or `src/lib/images/storage.ts`. Tests that call Gemini are skipped unless `RUN_AI_TESTS=1`.
+- `npm run eval:tagging`: tagging accuracy against `eval/photos/` + `eval/truth.json` (gitignored; format in the script header). Scripts run with `tsx --conditions=react-server` so `server-only` imports resolve.
 - `GET /api/health` pings MongoDB (needs `MONGODB_URI` in `.env.local`)
 
 ## Ground rules
@@ -45,13 +46,15 @@ Every route handler is wrapped in `withApi(...)` (`src/lib/api/errors.ts`), star
 
 Two server flows carry the app:
 
-- **Upload**, `POST /api/photos` (spec 5.1). The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in Cloudinary, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list.
+- **Upload**, `POST /api/photos` (spec 5.1), implemented in `src/lib/photos/ingest-photo.ts`. The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in Cloudinary, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list with an `emptyReason` (`none_found`, `ai_busy` or `ai_quota`) and stores nothing. Gemini's answer is cleaned in `src/lib/ai/tagging.ts`: items with bad tags are dropped, a malformed box keeps the item with the whole photo, and a box under 2% is dropped as noise.
 - **Suggest**, `POST /api/outfits/suggest` (spec 5.3). The server gets Open-Meteo weather for the slot hour and derives a heat band (`src/lib/weather/bands.ts`). Pure code in `src/lib/outfits/` filters, pre-scores, combines and scores, keeping about 12 candidates. Gemini gets those as compact lines with request-local numbers (`#3 T:shirt/white/... + B:...`) and returns 3 picks with reasons of 15 words or fewer. When Gemini fails, the top 3 by score are returned with templated reasons, so suggestions keep working with no Gemini key.
 
 ## Gotchas
 
 - Gemini `box_2d` is `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Swapping the axes is the most likely crop bug, so convert it once to the named-key `Box` (`{ ymin, xmin, ymax, xmax }`), which `sourceBox` stores too. `crop.test.ts` checks real pixels on a non-square image.
 - Model ids come from `GEMINI_TEXT_MODEL` and `GEMINI_IMAGE_MODEL`. Check current model ids, SDK APIs and library versions against live docs before pinning.
+- The text model is `gemini-3.8-flash` on Gemini's free tier, which allows roughly 5 requests a minute and 20 a day (check AI Studio for the real numbers). A 429 becomes `AiQuotaError`, which is never retried, refunds the user's daily photo count, and tells the user. One tagging call takes about 20-25 s. Tagging keeps the model's default thinking, because `ThinkingLevel.LOW` misread garments.
+- AI preview images (Phase 7) are deferred by the owner: `GEMINI_IMAGE_MODEL` stays empty and the collage is the only preview.
 - Images live in Cloudinary (free tier) under public id `u/{userId}/{uuid}`, never in MongoDB. `sharp` does all cropping and resizing before upload, so Cloudinary transformation credits stay unspent. Delivery URLs are public. Items store only URLs; `deleteImage(userId, url)` recovers the public id from the URL and refuses ids outside the user's prefix. Logs carry no image bytes.
 - HEIC is deliberately unsupported for now (owner's call): `compressPhoto` rejects it with a friendly message.
 - Vitest aliases `server-only` to an empty module, so server code can be unit-tested.
