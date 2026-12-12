@@ -20,7 +20,7 @@ This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers t
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`)
 - `npx vitest run <file>`: one test file; add `-t "<test name>"` for a single test
 - `npm run test:integration`: `*.integration.test.ts` against the real MongoDB and Cloudinary in `.env.local`, using throwaway `itest…` user ids and cleaning up. Run it after touching `src/lib/db/*` or `src/lib/images/storage.ts`. Tests that call Gemini are skipped unless `RUN_AI_TESTS=1`.
-- `npm run eval:tagging`: tagging accuracy against `eval/photos/` + `eval/truth.json` (gitignored; format in the script header). Scripts run with `tsx --conditions=react-server` so `server-only` imports resolve.
+- `npm run eval:tagging`: tagging accuracy against `eval/photos/` + `eval/truth.json` (gitignored; format in the script header). `npm run eval:export -- --email <google email>` builds that set from the owner's reviewed photos: confirmed tags, after corrections, become the truth. Scripts run with `tsx --conditions=react-server` so `server-only` imports resolve.
 - `GET /api/health` pings MongoDB (needs `MONGODB_URI` in `.env.local`)
 
 ## Ground rules
@@ -63,6 +63,10 @@ Two server flows carry the app:
 - `@auth/mongodb-adapter` declares a `mongodb@^6` peer, but v6 carries critical advisories, so `package.json` `overrides` makes the adapter share the app's `mongodb@7`. Keep the override until the adapter supports v7.
 - Pages that read the session (`auth()`) or the URL must do it inside `<Suspense>`, as Cache Components requires.
 - Buttons for primary actions use `size="xl"` (56px), a size added to the shadcn Button for the tap-target rule.
+- UI state: TanStack Query hooks in `src/hooks/use-items.ts` share the `["items", statuses]` cache. Edits are optimistic and every mutation invalidates `["items"]`. `ItemFields` (`src/components/item-fields.tsx`) is the one chip editor, used by the review card, the edit sheet and manual add. Type is picked group first, then sub-type; key it by item id so a picked group doesn't leak between items.
+- Wardrobe filter chips are All, Tops, Bottoms, Outer, Dresses (`onepiece`) and Other.
+- "Use whole photo" is `PATCH /api/items/:id { useWholePhoto: true }`. It re-crops from `sourcePhotoUrl` and drops `sourceBox`. Deleting an item removes its crops; the shared source photo goes only with the last item that uses it.
+- Next 16 keeps visited pages mounted but hidden, so browser tests must target visible, named elements (the grid is `list` "Your clothes"; the tab bar is also a `ul.grid`). The styling is a functional placeholder; design work is planned after the MVP.
 - API errors use the shape `{ error: { code, message } }`, with messages in plain words.
 - UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
 - Environment variables are listed in spec section 10. `.env.example` is the committed template with blank values; real values go only in `.env.local`. `MONGODB_URI` must name the database in its path (`/wardrobe`), because `getDb()` uses the URI's database.
