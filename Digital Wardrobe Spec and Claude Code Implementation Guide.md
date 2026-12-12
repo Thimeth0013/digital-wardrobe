@@ -20,7 +20,7 @@ These override anything below that disagrees.
 - **Forms.** "Add by hand" asks one question per screen (type, kind, colour, pattern, fabric, sleeves or length, occasions, then a summary). Review shows a one-line summary with "Yes, that's right" and "Fix it". "Fix it" opens tappable detail rows, each with its own picker. The wardrobe filters add Dresses.
 - **No laundry toggle.** The owner removed "Put in the wash". The `laundry` status stays in the enums, unused by the UI.
 - **Home** (the Wardrobe tab) opens with a greeting that uses the phone's clock and the person's first name: "Good morning / afternoon / evening, Name", with their profile picture on the right. The picture opens the Profile page (sign out, appearance). There is no other header.
-- **Dark mode.** Profile offers Light / Dark / Match phone, saved per device.
+- **Dark mode.** Profile offers Light / Dark / System, saved per device.
 - **Visual style** follows the owner's references: a light cool canvas, white rounded cards, black pill buttons, black selected chips, a floating black tab bar and large headings in Manrope.
 - **AI preview images** are deferred. The collage is the only preview for now.
 

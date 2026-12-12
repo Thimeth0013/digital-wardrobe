@@ -1,4 +1,4 @@
-/** Light / dark / match the phone. Saved per device (localStorage), applied before first paint. */
+/** Light / dark / system (follows the phone). Saved per device (localStorage), applied before first paint. */
 export type ThemeChoice = "light" | "dark" | "system";
 export const THEME_KEY = "wardrobe-theme";
 

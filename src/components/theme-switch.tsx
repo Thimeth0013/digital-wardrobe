@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const OPTIONS: Array<{ value: ThemeChoice; label: string }> = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
-  { value: "system", label: "Match phone" },
+  { value: "system", label: "System" },
 ];
 
 const noop = () => () => {};
