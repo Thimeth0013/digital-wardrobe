@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useItems } from "@/hooks/use-items";
 import type { Group } from "@/lib/wardrobe/enums";
 import { Chip } from "./chip";
-import { ItemImage } from "./item-image";
+import { itemName } from "@/lib/wardrobe/describe";
+import { GarmentIcon } from "./garment-icon";
 import { ItemSheet } from "./item-sheet";
 
 const FILTERS: Array<{ label: string; group?: Group }> = [
@@ -58,20 +59,18 @@ export function WardrobeGrid() {
         <p className="py-10 text-center text-muted-foreground">Nothing here yet.</p>
       )}
 
-      <ul aria-label="Your clothes" className="grid grid-cols-3 gap-2">
+      {/* Names and icons, not photos: uploaded photos are often messy. */}
+      <ul aria-label="Your clothes" className="grid grid-cols-2 gap-2">
         {shown.map((item) => (
           <li key={item.id}>
             <button
               type="button"
               onClick={() => setOpenId(item.id)}
-              className="relative block aspect-square w-full overflow-hidden rounded-xl bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className={`flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border bg-background p-3 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${item.status === "laundry" ? "opacity-50" : ""}`}
             >
-              <ItemImage item={item} size="thumb" className={item.status === "laundry" ? "opacity-40" : undefined} />
-              {item.status === "laundry" && (
-                <span className="absolute inset-x-1 bottom-1 rounded-md bg-background/90 py-0.5 text-xs font-medium">
-                  In the wash
-                </span>
-              )}
+              <GarmentIcon category={item.category} color={item.color} className="size-14" />
+              <span className="text-base leading-snug">{itemName(item)}</span>
+              {item.status === "laundry" && <span className="text-sm text-muted-foreground">In the wash</span>}
             </button>
           </li>
         ))}

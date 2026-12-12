@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useDeleteItem, useUpdateItem } from "@/hooks/use-items";
 import type { ItemDto } from "@/lib/api/client";
-import { LABELS } from "@/lib/wardrobe/enums";
+import { itemName } from "@/lib/wardrobe/describe";
 import { ItemFields } from "./item-fields";
-import { ItemImage } from "./item-image";
+import { GarmentIcon } from "./garment-icon";
 
 /** Edit sheet for a wardrobe item: chips, in-the-wash toggle, remove. */
 export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: () => void }) {
@@ -26,14 +26,14 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
         {item && (
           <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4">
             <SheetHeader className="px-0">
-              <SheetTitle className="text-xl">{LABELS.category[item.category]}</SheetTitle>
+              <SheetTitle className="flex items-center gap-3 text-xl">
+                <GarmentIcon category={item.category} color={item.color} className="size-12 shrink-0" />
+                {itemName(item)}
+              </SheetTitle>
               <SheetDescription>
                 {item.status === "laundry" ? "In the wash" : "Tap anything to change it."}
               </SheetDescription>
             </SheetHeader>
-            <div className="aspect-square w-full overflow-hidden rounded-xl bg-muted">
-              <ItemImage item={item} size="full" />
-            </div>
 
             <ItemFields key={item.id} values={item} onChange={(patch) => update.mutate({ id: item.id, patch })} />
             {update.error && <p role="alert" className="text-destructive">{update.error.message}</p>}
