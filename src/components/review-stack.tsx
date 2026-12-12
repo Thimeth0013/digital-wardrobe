@@ -95,8 +95,8 @@ export function ReviewStack() {
 
         <Button
           size="xl"
-          variant="ghost"
-          className="text-destructive"
+          variant="destructive"
+          className="mx-1.5"
           disabled={remove.isPending}
           onClick={() => remove.mutate(item.id)}
         >

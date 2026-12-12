@@ -21,7 +21,7 @@ export default function SettingsPage() {
           <SignedInAs />
         </Suspense>
         <form action={signOutAction}>
-          <Button type="submit" variant="outline" size="xl" className="w-full">
+          <Button type="submit" variant="destructive" size="xl" className="w-full">
             Sign out
           </Button>
         </form>

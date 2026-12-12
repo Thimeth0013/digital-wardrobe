@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft, Check } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDeletePlan, useOutfitAction, usePlan } from "@/hooks/use-plans";
 import type { ItemDto } from "@/lib/api/client";
 import { itemName } from "@/lib/wardrobe/describe";
 import { slotOf } from "@/lib/outfits/generate";
 import { LABELS } from "@/lib/wardrobe/enums";
+import { ConfirmDialog } from "./confirm-dialog";
 import { GarmentTile } from "./garment-tile";
 import { daySummary } from "./planner-form";
 
@@ -22,6 +24,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
   const swap = useOutfitAction(planId, "swap");
   const wear = useOutfitAction(planId, "worn");
   const remove = useDeletePlan();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const back = (
     <button
@@ -39,7 +42,6 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
   const { plan, items } = data;
   const byId = new Map(items.map((i) => [i.id, i]));
   const total = plan.days.reduce((n, d) => n + d.outfits.length, 0);
-  const actionError = remove.error;
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,7 +62,6 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
           </p>
         )}
       </div>
-      {actionError && <p role="alert" className="text-destructive">{actionError.message}</p>}
 
       {plan.days.map((day, dayIndex) => (
         <section key={dayIndex} aria-label={`Day ${dayIndex + 1}`} className="flex flex-col gap-3">
@@ -136,15 +137,22 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
         </section>
       ))}
 
-      <Button
-        size="xl"
-        variant="ghost"
-        className="text-destructive"
-        disabled={remove.isPending}
-        onClick={() => remove.mutate(plan.id, { onSuccess: onBack })}
-      >
+      <Button size="xl" variant="destructive" onClick={() => setConfirmDelete(true)}>
         Delete this plan
       </Button>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={(o) => {
+          setConfirmDelete(o);
+          if (!o) remove.reset();
+        }}
+        title="Delete this plan?"
+        description={`${plan.place || "This plan"} and its outfits will be deleted. Your clothes stay in your wardrobe.`}
+        confirmLabel="Delete plan"
+        pending={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={() => remove.mutate(plan.id, { onSuccess: onBack })}
+      />
     </div>
   );
 }
