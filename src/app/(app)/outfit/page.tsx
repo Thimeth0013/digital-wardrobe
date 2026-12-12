@@ -1,7 +1,11 @@
+import { Suspense } from "react";
+import { OutfitScreen } from "@/components/outfit-screen";
+
 export default function OutfitPage() {
   return (
-    <main className="p-4">
-      <h1 className="text-2xl font-semibold">Outfit</h1>
-    </main>
+    // OutfitScreen reads ?plan= from the URL, so it renders per request.
+    <Suspense fallback={<h1 className="text-[2rem] leading-tight font-semibold">Plan outfits</h1>}>
+      <OutfitScreen />
+    </Suspense>
   );
 }
