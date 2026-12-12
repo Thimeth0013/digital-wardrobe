@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Source of truth
+
+`Digital Wardrobe Spec and Claude Code Implementation Guide.md` (the spec) defines the product, data model, AI pipeline, API routes, UI and a phased build plan (Phase 0 to 8). Part A (spec) wins over Part B (plan) when they conflict. Read the relevant spec section before starting a phase or touching the data model, outfit engine or AI pipeline; each phase lists acceptance checks that define done. `git log` shows which phases have landed.
+
+The app is a private, mobile-first digital wardrobe for one family, used unaided by non-technical relatives. Gemini reads each photo once; everything afterwards runs on stored structured data.
+
+## Commands
+
+Next.js (App Router) + Vitest. Scripts arrive with Phase 0; `package.json` is authoritative.
+
+- `npm run dev`, `npm run build`, `npm run lint`
+- `npm test`: Vitest unit tests
+- `npx vitest run <file>`: one test file; add `-t "<test name>"` for a single test
+
+## Ground rules
+
+- Work one phase at a time. Finish it, run its acceptance checks, commit, then continue.
+- TypeScript strict. zod schemas are the source of truth; derive types from them.
+- Enums and the fabric table live only in `src/lib/wardrobe/`. Never duplicate value lists, including in the Gemini schema and the UI chips.
+- All database access goes through `src/lib/db/*` functions that require `userId`. No raw collection access in route handlers.
+- `finalizeItem` is the only place that computes warmth, breathability and `compactLine`.
+- Outfit generation and scoring are pure functions with unit tests. The LLM only picks from pre-built candidates.
+- Do not add shoes, accessories, friends or shopping features. Do not add dependencies beyond section 2 without a clear reason.
+- Check layouts at 390px width. Use shadcn/ui components and chips; avoid free-text inputs.
+- If credentials for R2, Gemini, Google or MongoDB are missing, stop and ask rather than mocking silently. Mocks are fine for tests only.
+- Ask the human before changing the data model or the enums.
+
+## Architecture
+
+Every route handler starts with `const userId = await requireUserId()` and passes `userId` into `src/lib/db/*`, `src/lib/ai/*` and `src/lib/images/*`. A client-sent userId is never trusted. Enum lists in `src/lib/wardrobe/enums.ts` feed the zod schemas, which in turn generate the Gemini `responseSchema` and drive the UI chips.
+
+Two server flows carry the app:
+
+- **Upload**, `POST /api/photos` (spec 5.1). The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in R2, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list.
+- **Suggest**, `POST /api/outfits/suggest` (spec 5.3). The server gets Open-Meteo weather for the slot hour and derives a heat band (`src/lib/weather/bands.ts`). Pure code in `src/lib/outfits/` filters, pre-scores, combines and scores, keeping about 12 candidates. Gemini gets those as compact lines with request-local numbers (`#3 T:shirt/white/... + B:...`) and returns 3 picks with reasons of 15 words or fewer. When Gemini fails, the top 3 by score are returned with templated reasons, so suggestions keep working with no Gemini key.
+
+## Gotchas
+
+- Gemini `box_2d` is `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Swapping the axes is the most likely crop bug, so keep it under test.
+- Routes that use `sharp` or Gemini declare `export const runtime = 'nodejs'` and `maxDuration = 60`.
+- Model ids come from `GEMINI_TEXT_MODEL` and `GEMINI_IMAGE_MODEL`. Check current model ids, SDK APIs and library versions against live docs before pinning.
+- Images live in R2 under `u/{userId}/{uuid}.webp` (public-read bucket), never in MongoDB. Logs carry no image bytes.
+- Daily caps per user, in the `usage` collection: 100 photos, 100 suggestions, 5 AI preview images. A generated preview is saved once to `previewImageUrl` and reused.
+- Auth.js v5 with an explicit JWT session strategy. `ALLOWED_EMAILS` is checked in the `signIn` callback. Middleware leaves only `/login` and `/api/auth/*` public.
+- API errors use the shape `{ error: { code, message } }`, with messages in plain words.
+- UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
+- Environment variables are listed in spec section 10, and `.env.example` mirrors them.
