@@ -30,15 +30,6 @@ export function WardrobeGrid() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="text-2xl leading-tight font-semibold">Your wardrobe</h2>
-        {items && items.length > 0 && (
-          <p className="text-base text-muted-foreground">
-            {items.length} {items.length === 1 ? "piece" : "pieces"}
-          </p>
-        )}
-      </div>
-
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Show">
         {FILTERS.map((f) => (
           <Chip
@@ -68,7 +59,7 @@ export function WardrobeGrid() {
           <p className="text-base text-muted-foreground">Add a few pieces and they&apos;ll show up here.</p>
           <Link
             href="/add"
-            className="inline-flex h-14 items-center rounded-full bg-black px-6 text-base font-semibold text-white"
+            className="inline-flex h-14 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground"
           >
             Add clothes
           </Link>
@@ -85,21 +76,17 @@ export function WardrobeGrid() {
             <button
               type="button"
               onClick={() => setOpenId(item.id)}
-              className="flex w-full flex-col gap-3 rounded-[28px] bg-card p-2.5 pb-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-black/25"
+              className="flex w-full flex-col gap-3 rounded-[28px] bg-card p-2.5 pb-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
-              <GarmentTile item={item} className={`aspect-square w-full ${item.status === "laundry" ? "opacity-45" : ""}`}>
-                <span className="absolute top-2.5 right-2.5 flex size-9 items-center justify-center rounded-full bg-black text-white">
+              <GarmentTile item={item} className="aspect-square w-full">
+                <span className="absolute top-2.5 right-2.5 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <ArrowUpRight className="size-4" aria-hidden />
                 </span>
-                {item.status === "laundry" && (
-                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white px-3 py-1 text-xs font-semibold">
-                    In the wash
-                  </span>
-                )}
               </GarmentTile>
+              {/* Fixed text heights (2 lines + 1 line) keep every card the same size. */}
               <span className="flex flex-col gap-0.5 px-1.5">
-                <span className="text-base leading-snug font-semibold">{itemName(item)}</span>
-                <span className="text-sm leading-snug text-muted-foreground">{itemDetail(item)}</span>
+                <span className="line-clamp-2 h-[2lh] text-base leading-snug font-semibold">{itemName(item)}</span>
+                <span className="line-clamp-1 h-[1lh] text-sm leading-snug text-muted-foreground">{itemDetail(item)}</span>
               </span>
             </button>
           </li>

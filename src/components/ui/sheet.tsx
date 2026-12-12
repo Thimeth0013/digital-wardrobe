@@ -65,12 +65,12 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3"
-                size="icon-sm"
+                className="absolute top-4 right-4 z-10 size-12 rounded-full bg-card/95 shadow-[0_2px_10px_rgba(0,0,0,0.12)] backdrop-blur hover:bg-secondary"
+                size="icon-lg"
               />
             }
           >
-            <XIcon
+            <XIcon className="size-5" strokeWidth={2.25}
             />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>

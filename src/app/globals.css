@@ -85,42 +85,49 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  /* Same system, inverted: deep warm-grey canvas, lifted cards, light pills. */
+  --background: #121211;
+  --foreground: #f4f4f1;
+  --card: #1d1d1b;
+  --card-foreground: #f4f4f1;
+  --popover: #1d1d1b;
+  --popover-foreground: #f4f4f1;
+  --primary: #f4f4f1;
+  --primary-foreground: #121211;
+  --secondary: #2a2a27;
+  --secondary-foreground: #f4f4f1;
+  --muted: #2a2a27;
+  --muted-foreground: #a3a39b;
+  --accent: #2a2a27;
+  --accent-foreground: #f4f4f1;
+  --destructive: #fb8a5c;
+  --border: #33332f;
+  --input: #33332f;
+  --ring: #f4f4f1;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #1d1d1b;
+  --sidebar-foreground: #f4f4f1;
+  --sidebar-primary: #f4f4f1;
+  --sidebar-primary-foreground: #121211;
+  --sidebar-accent: #2a2a27;
+  --sidebar-accent-foreground: #f4f4f1;
+  --sidebar-border: #33332f;
+  --sidebar-ring: #f4f4f1;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;

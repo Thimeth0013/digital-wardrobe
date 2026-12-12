@@ -50,29 +50,33 @@ const PATHS: Record<Shape, string> = {
 
 const MULTI = ["#dc2626", "#facc15", "#16a34a", "#2563eb", "#7e22ce"];
 
-/** `hex` (an exact colour) wins over the named `color`. */
+/**
+ * `hexes` (exact colours, main first) win over the named `color`. Several colours are drawn
+ * as diagonal bands; the AI's named "multi" as a soft rainbow.
+ */
 export function GarmentIcon({
   category,
   color,
-  hex,
+  hexes = [],
   className,
 }: {
   category: Category;
   color: Color;
-  hex?: string;
+  hexes?: string[];
   className?: string;
 }) {
   const gradientId = useId();
-  const multi = !hex && color === "multi";
-  const fill = multi ? `url(#${gradientId})` : (hex ?? COLOR_HEX[color]);
+  const bands = hexes.length > 1 ? hexes : !hexes.length && color === "multi" ? MULTI : null;
+  const fill = bands ? `url(#${gradientId})` : (hexes[0] ?? COLOR_HEX[color]);
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
-      {multi && (
+      {bands && (
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            {MULTI.map((c, i) => (
-              <stop key={c} offset={i / (MULTI.length - 1)} stopColor={c} />
-            ))}
+            {bands.flatMap((c, i) => [
+              <stop key={`${i}a`} offset={i / bands.length} stopColor={c} />,
+              <stop key={`${i}b`} offset={(i + 1) / bands.length} stopColor={c} />,
+            ])}
           </linearGradient>
         </defs>
       )}

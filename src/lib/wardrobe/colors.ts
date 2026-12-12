@@ -78,10 +78,3 @@ export function nearestColor(hex: string): Color {
 export function displayHex(item: { color: Color; colorHex?: string }): string {
   return item.colorHex ?? COLOR_HEX[item.color];
 }
-
-/** A soft tint of a colour for tile backgrounds (mixes `amount` of white in). */
-export function tint(hex: string, amount = 0.82): string {
-  const [r, g, b] = hexToRgb(hex);
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  return `rgb(${mix(r)} ${mix(g)} ${mix(b)})`;
-}

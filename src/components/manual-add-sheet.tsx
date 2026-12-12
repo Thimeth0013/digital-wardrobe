@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -89,15 +89,15 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && close()}>
-      <SheetContent side="bottom" className="gap-0 rounded-t-[28px] bg-card data-[side=bottom]:h-[96dvh]">
+      <SheetContent side="bottom" showCloseButton={false} className="gap-0 rounded-t-[28px] bg-card data-[side=bottom]:h-[96dvh]">
         <div className="mx-auto flex h-full w-full max-w-md flex-col px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-3 pr-10">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               aria-label="Back"
               disabled={index === 0}
               onClick={() => setIndex((i) => Math.max(0, i - 1))}
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary outline-none disabled:opacity-30 focus-visible:ring-3 focus-visible:ring-black/25"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary outline-none disabled:opacity-30 focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
               <ArrowLeft className="size-5" aria-hidden />
             </button>
@@ -109,8 +109,16 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
               aria-valuemax={steps.length}
               aria-valuenow={index + 1}
             >
-              <div className="h-full rounded-full bg-black transition-[width]" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
             </div>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={close}
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+            >
+              <X className="size-5" strokeWidth={2.25} aria-hidden />
+            </button>
           </div>
 
           <SheetTitle className="mt-6 text-[1.75rem] leading-tight font-semibold">{QUESTION[step]}</SheetTitle>
@@ -138,11 +146,11 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
                       setTimeout(next, ADVANCE_MS);
                     }}
                     className={cn(
-                      "flex min-h-32 flex-col items-center justify-center gap-2 rounded-[20px] text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-black/25",
-                      group === g ? "bg-black text-white" : "bg-secondary",
+                      "flex min-h-32 flex-col items-center justify-center gap-2 rounded-[20px] text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25",
+                      group === g ? "bg-primary text-primary-foreground" : "bg-secondary",
                     )}
                   >
-                    <GarmentIcon category={GROUP_ICON[g]} color={group === g ? "white" : "grey"} className="size-14" />
+                    <GarmentIcon category={GROUP_ICON[g]} color="grey" className="size-14" />
                     {LABELS.group[g]}
                   </button>
                 ))}

@@ -20,8 +20,8 @@ export function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-base font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-black/25",
-        selected ? "bg-black text-white" : "bg-secondary text-foreground",
+        "inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-base font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-foreground/25",
+        selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground",
         className,
       )}
     >

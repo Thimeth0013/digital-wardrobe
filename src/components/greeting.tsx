@@ -20,7 +20,7 @@ function useGreeting(): string | null {
 export function Greeting({ name }: { name?: string }) {
   const greeting = useGreeting();
   return (
-    <h1 className="text-[2.25rem] leading-[1.05] tracking-tight">
+    <h1 className="pt-1 text-[2.25rem] leading-[1.05] tracking-tight">
       <span className="font-normal">{greeting ?? "Hello"}</span>
       {name && <span className="font-bold">, {name}</span>}
     </h1>

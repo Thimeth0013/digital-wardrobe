@@ -9,7 +9,7 @@ import { itemDetail, itemName } from "@/lib/wardrobe/describe";
 import { GarmentTile } from "./garment-tile";
 import { ItemEditor } from "./item-fields";
 
-/** A wardrobe item: big tile, name, tappable details, wash toggle, remove. */
+/** A wardrobe item: big tile, name, tappable details, remove. */
 export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: () => void }) {
   const update = useUpdateItem();
   const remove = useDeleteItem();
@@ -32,7 +32,6 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
             <div className="flex flex-col gap-1">
               <SheetTitle className="text-2xl leading-tight font-semibold">{itemName(item)}</SheetTitle>
               <SheetDescription className="text-base">
-                {item.status === "laundry" ? "In the wash. " : ""}
                 {itemDetail(item)}
               </SheetDescription>
             </div>
@@ -40,14 +39,6 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
             <ItemEditor key={item.id} values={item} onChange={(patch) => update.mutate({ id: item.id, patch })} />
             {update.error && <p role="alert" className="text-destructive">{update.error.message}</p>}
 
-            <Button
-              size="xl"
-              onClick={() =>
-                update.mutate({ id: item.id, patch: { status: item.status === "laundry" ? "active" : "laundry" } })
-              }
-            >
-              {item.status === "laundry" ? "Back from the wash" : "Put in the wash"}
-            </Button>
             <Button
               size="xl"
               variant="ghost"

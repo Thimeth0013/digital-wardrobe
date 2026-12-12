@@ -37,6 +37,7 @@ export const itemPatchSchema = z
     category: categorySchema,
     color: colorSchema,
     colorHex: itemAttributesSchema.shape.colorHex.unwrap().nullable(),
+    accentHexes: itemAttributesSchema.shape.accentHexes.unwrap().nullable(),
     secondaryColor: colorSchema.nullable(),
     pattern: patternSchema,
     fabric: fabricSchema,

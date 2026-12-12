@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { colorLabel } from "@/lib/wardrobe/describe";
 import { PALETTE, shadeOf } from "@/lib/wardrobe/palette";
 import {
@@ -60,7 +61,7 @@ function valueText(field: Field, v: Values): string | undefined {
     case "type":
       return v.category && LABELS.category[v.category];
     case "color":
-      return v.color && colorLabel({ color: v.color, colorHex: v.colorHex });
+      return v.color && colorLabel({ color: v.color, colorHex: v.colorHex, accentHexes: v.accentHexes });
     case "pattern":
       return v.pattern && LABELS.pattern[v.pattern];
     case "fabric":
@@ -99,14 +100,16 @@ export function ItemEditor({
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? null : field)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left outline-none focus-visible:bg-black/5"
+              className="flex min-h-14 w-full items-center gap-3 px-4 text-left outline-none focus-visible:bg-primary/5"
             >
               <span className="w-20 shrink-0 text-sm text-muted-foreground">{FIELD_LABEL[field]}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2 text-base font-medium">
-                {field === "color" && values.color && <Swatch color={values.color} hex={values.colorHex} />}
+                {field === "color" && values.color && (
+                  <Swatch color={values.color} hex={values.colorHex} accentHexes={values.accentHexes} />
+                )}
                 <span className="truncate">{valueText(field, values) ?? "Not set"}</span>
               </span>
-              {check && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900">Check</span>}
+              {check && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-800 dark:text-amber-50">Check</span>}
               <ChevronDown className={cn("size-5 shrink-0 transition-transform", isOpen && "rotate-180")} aria-hidden />
             </button>
             {isOpen && (
@@ -117,7 +120,7 @@ export function ItemEditor({
                   onChange={(patch) => {
                     onChange(patch);
                     // Single-choice fields close once picked; multi-choice and two-step ones stay open.
-                    if (field !== "occasions" && field !== "type" && field !== "color") setOpen(null);
+                    if (field !== "occasions" && field !== "type") setOpen(null);
                   }}
                 />
               </div>
@@ -233,11 +236,11 @@ export function KindTiles({
           aria-pressed={selected === c}
           onClick={() => onPick(c)}
           className={cn(
-            "flex min-h-24 flex-col items-center justify-center gap-1 rounded-[20px] p-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-black/25",
-            selected === c ? "bg-black text-white" : "bg-secondary",
+            "flex min-h-24 flex-col items-center justify-center gap-1 rounded-[20px] p-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-foreground/25",
+            selected === c ? "bg-primary text-primary-foreground" : "bg-secondary",
           )}
         >
-          <GarmentIcon category={c} color={selected === c ? "white" : "grey"} className="size-10" />
+          <GarmentIcon category={c} color="grey" className="size-10" />
           {LABELS.category[c]}
         </button>
       ))}
@@ -262,19 +265,61 @@ function OccasionPicker({ values, onChange }: { values: Values; onChange: OnChan
   );
 }
 
+const MAX_MIXED = 4;
+
 /**
- * Colour families (black/white/grey, earthy, pastel, bright, dark), one family at a time so the
- * choice stays small. A pick saves the shade's exact hex; the named colour is derived from it.
+ * Plain (one shade) or Mixed (2-4 shades, main first). Shades come in short families shown one
+ * at a time. Every pick saves exact hexes; the named colours are derived from them.
  */
 export function ColourPicker({ values, onChange }: { values: Values; onChange: OnChange }) {
   const current = shadeOf(values.colorHex);
   const startFamily = PALETTE.find((f) => f.shades.some((s) => s.id === current?.id)) ?? PALETTE[0];
   const [familyId, setFamilyId] = useState(startFamily.id);
+  const [mode, setMode] = useState<"plain" | "mixed">(values.accentHexes?.length ? "mixed" : "plain");
+  const [mixed, setMixed] = useState<string[]>(
+    values.accentHexes?.length && values.colorHex ? [values.colorHex, ...values.accentHexes] : [],
+  );
   const family = PALETTE.find((f) => f.id === familyId) ?? PALETTE[0];
-  const multi = values.color === "multi" && !values.colorHex;
+
+  const pick = (hex: string) => {
+    if (mode === "plain") {
+      const shade = shadeOf(hex)!;
+      onChange({ colorHex: hex, color: shade.base, accentHexes: null });
+      return;
+    }
+    setMixed((list) =>
+      list.includes(hex) ? list.filter((h) => h !== hex) : list.length < MAX_MIXED ? [...list, hex] : list,
+    );
+  };
+  const saveMixed = () => {
+    const [main, ...rest] = mixed;
+    onChange({ colorHex: main, color: shadeOf(main)!.base, accentHexes: rest });
+  };
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Plain or mixed">
+        {(["plain", "mixed"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+            className={cn(
+              "flex h-12 items-center justify-center rounded-full text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25",
+              mode === m ? "bg-primary text-primary-foreground" : "text-foreground",
+            )}
+          >
+            {m === "plain" ? "Plain" : "Mixed colours"}
+          </button>
+        ))}
+      </div>
+      {mode === "mixed" && (
+        <p className="text-base text-muted-foreground">
+          Pick 2 to {MAX_MIXED} colours, the main one first.
+        </p>
+      )}
+
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Colour family">
         {PALETTE.map((f) => (
           <Chip key={f.id} selected={f.id === familyId} onClick={() => setFamilyId(f.id)} className="shrink-0">
@@ -284,31 +329,55 @@ export function ColourPicker({ values, onChange }: { values: Values; onChange: O
       </div>
       <div className="grid grid-cols-4 gap-x-2 gap-y-3">
         {family.shades.map((shade) => {
-          const selected = current?.id === shade.id;
+          const order = mixed.indexOf(shade.hex);
+          const selected = mode === "plain" ? current?.id === shade.id && !values.accentHexes?.length : order >= 0;
           return (
             <button
               key={shade.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => onChange({ colorHex: shade.hex, color: shade.base })}
-              className="flex min-h-16 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-black/25"
+              onClick={() => pick(shade.hex)}
+              className="flex min-h-16 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
               <span
                 aria-hidden
                 className={cn(
-                  "size-11 rounded-full border border-black/15",
-                  selected && "ring-2 ring-black ring-offset-2 ring-offset-card",
+                  "relative flex size-11 items-center justify-center rounded-full border border-foreground/15",
+                  selected && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
                 )}
                 style={{ background: shade.hex }}
-              />
+              >
+                {mode === "mixed" && order >= 0 && (
+                  <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                    {order + 1}
+                  </span>
+                )}
+              </span>
               <span className={cn("text-center leading-tight", selected && "font-semibold")}>{shade.label}</span>
             </button>
           );
         })}
       </div>
-      <Chip selected={multi} onClick={() => onChange({ color: "multi", colorHex: null })} className="self-start">
-        <Swatch color="multi" /> Many colours
-      </Chip>
+
+      {mode === "mixed" && (
+        <div className="flex flex-col gap-3 rounded-[20px] bg-secondary p-4">
+          <p className="flex items-center gap-2 text-base">
+            {mixed.length > 0 ? (
+              <>
+                <Swatch color="grey" hex={mixed[0]} accentHexes={mixed.slice(1)} className="size-6" />
+                <span className="font-semibold">
+                  {colorLabel({ color: shadeOf(mixed[0])!.base, colorHex: mixed[0], accentHexes: mixed.slice(1) })}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">No colours picked yet</span>
+            )}
+          </p>
+          <Button type="button" size="xl" disabled={mixed.length < 2} onClick={saveMixed}>
+            Use these colours
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

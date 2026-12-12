@@ -38,6 +38,8 @@ export const itemAttributesSchema = z.object({
   color: colorSchema,
   /** Exact colour from the colour wheel. When set, `color` is derived from it (nearest named colour). */
   colorHex: z.string().regex(HEX_PATTERN).optional(),
+  /** Further exact colours for a mixed-colour piece (main colour is `colorHex`). Sets `secondaryColor`. */
+  accentHexes: z.array(z.string().regex(HEX_PATTERN)).min(1).max(3).optional(),
   secondaryColor: colorSchema.optional(),
   pattern: patternSchema,
   fabric: fabricSchema,

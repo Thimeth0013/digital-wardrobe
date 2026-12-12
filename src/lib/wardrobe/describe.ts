@@ -1,4 +1,5 @@
 import { LABELS, type Category, type Color, type Fabric, type Length, type Occasion, type Pattern, type Sleeve } from "./enums";
+import { nearestColor } from "./colors";
 import { shadeOf } from "./palette";
 
 /** Plain-word item names built from the tags, e.g. "Striped navy linen shirt". */
@@ -13,15 +14,25 @@ const PATTERN_WORD: Partial<Record<Pattern, string>> = {
 // Fabrics that don't help someone picture the garment are left out of the name.
 const SILENT_FABRICS: Fabric[] = ["unknown", "blend"];
 
-/** The colour in words: the picked shade's name ("Brick") when there is one, else the named colour. */
-export function colorLabel(item: { color: Color; colorHex?: string }): string {
-  return shadeOf(item.colorHex)?.label ?? LABELS.color[item.color];
+/** One exact colour in words: the shade's name ("Brick") when it is one of ours, else `fallback`. */
+function hexLabel(hex: string | undefined, fallback: Color): string {
+  return shadeOf(hex)?.label ?? LABELS.color[fallback];
+}
+
+/** The colours in words: "Brick", or for mixed pieces "Navy & white" / "Navy, white & red". */
+export function colorLabel(item: { color: Color; colorHex?: string; accentHexes?: string[] }): string {
+  const words = [
+    hexLabel(item.colorHex, item.color),
+    ...(item.accentHexes ?? []).map((h) => hexLabel(h, nearestColor(h)).toLowerCase()),
+  ];
+  return words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} & ${words.at(-1)}`;
 }
 
 export function itemName(item: {
   category: Category;
   color: Color;
   colorHex?: string;
+  accentHexes?: string[];
   pattern: Pattern;
   fabric: Fabric;
 }): string {

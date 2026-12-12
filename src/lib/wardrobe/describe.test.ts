@@ -41,3 +41,12 @@ describe("shade names", () => {
     expect(colorLabel({ color: "olive" })).toBe("Olive");
   });
 });
+
+describe("mixed colour names", () => {
+  it("joins the shades", async () => {
+    const { itemName } = await import("./describe");
+    const base = { category: "shirt", color: "navy", colorHex: "#1e2a4a", pattern: "striped", fabric: "cotton" } as const;
+    expect(itemName({ ...base, accentHexes: ["#ffffff"] })).toBe("Striped navy & white cotton shirt");
+    expect(itemName({ ...base, accentHexes: ["#ffffff", "#a5432f"] })).toBe("Striped navy, white & brick cotton shirt");
+  });
+});

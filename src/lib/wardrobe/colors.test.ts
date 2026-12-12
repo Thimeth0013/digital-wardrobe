@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestColor, tint } from "./colors";
+import { nearestColor } from "./colors";
 import { COLOR_HEX, COLORS } from "./enums";
 
 describe("nearestColor", () => {
@@ -23,13 +23,6 @@ describe("nearestColor", () => {
 
   it("never picks multi", () => {
     expect(nearestColor("#a3a3a3")).not.toBe("multi");
-  });
-});
-
-describe("tint", () => {
-  it("lightens towards white", () => {
-    expect(tint("#000000", 0.5)).toBe("rgb(128 128 128)");
-    expect(tint("#ffffff")).toBe("rgb(255 255 255)");
   });
 });
 

@@ -32,6 +32,7 @@ const ATTRIBUTE_KEYS = [
   "category",
   "color",
   "colorHex",
+  "accentHexes",
   "secondaryColor",
   "pattern",
   "fabric",
@@ -94,8 +95,11 @@ export async function getItem(userId: string, id: string): Promise<WardrobeItem 
 }
 
 /** `null` clears an optional attribute. */
-export type ItemPatch = Partial<Omit<ItemAttributes, "colorHex" | "secondaryColor" | "sleeve" | "length">> & {
+export type ItemPatch = Partial<
+  Omit<ItemAttributes, "colorHex" | "accentHexes" | "secondaryColor" | "sleeve" | "length">
+> & {
   colorHex?: string | null;
+  accentHexes?: string[] | null;
   secondaryColor?: Color | null;
   sleeve?: Sleeve | null;
   length?: Length | null;

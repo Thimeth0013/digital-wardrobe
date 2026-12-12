@@ -40,20 +40,20 @@ export function AddScreen() {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex min-h-40 flex-col justify-between rounded-[28px] bg-black p-5 text-left text-white outline-none focus-visible:ring-3 focus-visible:ring-black/30"
+          className="flex min-h-40 flex-col justify-between rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-white text-black">
+          <span className="flex size-12 items-center justify-center rounded-full bg-primary-foreground text-primary">
             <Camera className="size-5" aria-hidden />
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-xl font-semibold">Choose photos</span>
-            <span className="text-base text-white/70">One photo can hold several pieces. The AI finds each one.</span>
+            <span className="text-base text-primary-foreground/70">One photo can hold several pieces. The AI finds each one.</span>
           </span>
         </button>
         <button
           type="button"
           onClick={() => setManual(true)}
-          className="flex min-h-28 items-center gap-4 rounded-[28px] bg-card p-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-black/25"
+          className="flex min-h-28 items-center gap-4 rounded-[28px] bg-card p-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
         >
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary">
             <PenLine className="size-5" aria-hidden />

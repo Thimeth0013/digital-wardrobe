@@ -54,7 +54,7 @@ export function ReviewStack() {
           <p className="text-xl leading-snug font-semibold">{itemName(item)}</p>
           <p className="text-base text-muted-foreground">{itemDetail(item)}</p>
           {item.ai?.confidence === "low" && (
-            <p className="mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-base text-amber-950">
+            <p className="mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-base text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
               The AI wasn&apos;t sure about this one. Have a look before adding it.
             </p>
           )}
