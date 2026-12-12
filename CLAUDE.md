@@ -47,7 +47,12 @@ Every route handler is wrapped in `withApi(...)` (`src/lib/api/errors.ts`), star
 Two server flows carry the app:
 
 - **Upload**, `POST /api/photos` (spec 5.1), implemented in `src/lib/photos/ingest-photo.ts`. The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in Cloudinary, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list with an `emptyReason` (`none_found`, `ai_busy` or `ai_quota`) and stores nothing. Gemini's answer is cleaned in `src/lib/ai/tagging.ts`: items with bad tags are dropped, a malformed box keeps the item with the whole photo, and a box under 2% is dropped as noise.
-- **Suggest**, `POST /api/outfits/suggest` (spec 5.3). The server gets Open-Meteo weather for the slot hour and derives a heat band (`src/lib/weather/bands.ts`). Pure code in `src/lib/outfits/` filters, pre-scores, combines and scores, keeping about 12 candidates. Gemini gets those as compact lines with request-local numbers (`#3 T:shirt/white/... + B:...`) and returns 3 picks with reasons of 15 words or fewer. When Gemini fails, the top 3 by score are returned with templated reasons, so suggestions keep working with no Gemini key.
+- **Plan**, `POST /api/plans` (`src/lib/outfits/plan-service.ts`; see the spec's owner decisions). Each day has weather chips (band plus rainy and humid), an occasion and an outfit count.
+  - `buildDayCandidates` (`generate.ts`, pure) applies the band rules (`bands.ts`), the occasion filter (relaxed when too few pieces match) and scoring (`score.ts`). It keeps every combination plus a diverse top 12 to show.
+  - `compactPlan` numbers the shown candidates across the whole plan (`#n T:... + B:...`). `pickOutfits` (`src/lib/ai/pick-outfits.ts`) makes one Gemini call within a 40 s budget, retrying once if it fails fast.
+  - `assemblePlan` (`plan.ts`, pure) validates the picks: each one must come from its own day, and no top or full piece repeats. It fills the gaps, with a -2 penalty per repeated bottom or outer layer, and falls back to `templateReason`.
+  - Swap and "Wear this" are code-only. Plans are stored in `outfitPlans` (`src/lib/db/plans.ts`).
+  - `slotOf()` maps groups to top/bottom/outer/full. In the "other" group, a kurta is a top, a sarong is a bottom, and a saree or traditional piece is full.
 
 ## Gotchas
 

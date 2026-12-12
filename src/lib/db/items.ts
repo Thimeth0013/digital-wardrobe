@@ -185,3 +185,11 @@ export async function setItemImages(
   );
   return doc ? toItem(doc) : null;
 }
+
+/** Record that these items were worn (feeds the recency penalty in outfit scoring). */
+export async function markItemsWorn(userId: string, ids: string[], at = new Date()): Promise<number> {
+  const objectIds = ids.map(toObjectId).filter((id): id is ObjectId => id !== null);
+  if (objectIds.length === 0) return 0;
+  const res = await (await collection()).updateMany({ _id: { $in: objectIds }, userId }, { $set: { lastWornAt: at, updatedAt: at } });
+  return res.modifiedCount;
+}

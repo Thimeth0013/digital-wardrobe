@@ -1,0 +1,55 @@
+import { randomBytes } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import { getDb, getMongoClient } from "@/lib/db/client";
+import { deleteItem, getItem, insertItems, listItems } from "@/lib/db/items";
+import { deletePlan, getPlan, insertPlan, listPlans } from "@/lib/db/plans";
+import { numberCandidates } from "./compact";
+import { buildDayCandidates } from "./generate";
+import { assemblePlan } from "./plan";
+import { swapOutfit, wearOutfit } from "./plan-service";
+import type { DaySettings } from "./types";
+
+const userId = `itest${randomBytes(6).toString("hex")}`;
+
+afterAll(async () => {
+  for (const p of await listPlans(userId, 50)) await deletePlan(userId, p.id);
+  for (const i of await listItems(userId)) await deleteItem(userId, i.id);
+  await (await getDb()).collection("usage").deleteMany({ userId });
+  await (await getMongoClient()).close();
+});
+
+describe("plans (live MongoDB, no AI)", () => {
+  it("swaps without reusing a top from another day, and wearing stamps the items", async () => {
+    const a = { status: "active" as const, pattern: "plain" as const, occasions: ["casual" as const] };
+    await insertItems(userId, [
+      { ...a, category: "tshirt", color: "white", fabric: "cotton", sleeve: "short" },
+      { ...a, category: "tshirt", color: "black", fabric: "cotton", sleeve: "short" },
+      { ...a, category: "shirt", color: "navy", fabric: "linen", sleeve: "short" },
+      { ...a, category: "polo", color: "green", fabric: "cotton", sleeve: "short" },
+      { ...a, category: "shorts", color: "beige", fabric: "cotton", length: "short" },
+      { ...a, category: "chinos", color: "beige", fabric: "cotton", length: "full" },
+    ]);
+    const items = await listItems(userId, { status: "active" });
+    const settings: DaySettings = { weather: { band: "warm", rainy: false, humid: false }, occasion: "casual", count: 1 };
+    const built = [0, 1].map((i) => ({ settings, ...buildDayCandidates(items, settings, { now: new Date(), seed: `s${i}` }) }));
+    const outfits = assemblePlan(built, numberCandidates(built.map((d) => d.shown)), null);
+    const plan = await insertPlan(userId, {
+      aiUsed: false,
+      days: built.map((d, i) => ({ settings: d.settings, relaxed: d.relaxed, outfits: outfits[i], skipped: [] })),
+    });
+
+    const topOf = (ids: string[]) => ids.find((id) => items.find((i) => i.id === id)?.group === "top");
+    const dayTwoTop = topOf(plan.days[1].outfits[0].itemIds);
+    const swapped = await swapOutfit(userId, plan.id, 0, plan.days[0].outfits[0].key);
+    const newTop = topOf(swapped.days[0].outfits[0].itemIds);
+    expect(swapped.days[0].outfits[0].key).not.toBe(plan.days[0].outfits[0].key);
+    expect(newTop).not.toBe(dayTwoTop);
+    expect(swapped.days[0].skipped).toEqual([plan.days[0].outfits[0].key]);
+
+    const worn = await wearOutfit(userId, plan.id, 1, plan.days[1].outfits[0].key);
+    expect(worn.days[1].outfits[0].wornAt).toBeInstanceOf(Date);
+    for (const id of plan.days[1].outfits[0].itemIds) expect((await getItem(userId, id))?.lastWornAt).toBeInstanceOf(Date);
+
+    expect(await getPlan(`itest${randomBytes(6).toString("hex")}`, plan.id)).toBeNull(); // other users can't see it
+  });
+});

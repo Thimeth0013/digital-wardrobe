@@ -1,0 +1,71 @@
+import "server-only";
+import { z } from "zod";
+import type { Pick } from "@/lib/outfits/plan";
+import { AiQuotaError, generateJson, textModel, ThinkingLevel } from "./gemini";
+
+const PROMPT = `You are a friendly stylist planning someone's outfits, day by day.
+Each line is a candidate outfit: #number, then its pieces joined by +.
+Piece codes: T top, B bottom, O outer layer, P one-piece, X traditional wear; then type/colour/pattern/fabric/sleeves or length/b<breathability 1-5>.
+For each day choose exactly the requested number of different outfits, only from that day's list.
+Never use the same top (T or X worn on top) or one-piece (P, X saree) on two days. Bottoms (B) and outer layers (O) may repeat, but spread them out.
+Prefer outfits that suit the weather and occasion and look good together.
+For each pick write a reason of at most 15 words in plain, warm language that mentions the weather or occasion.`;
+
+const pickSchema = z.object({
+  days: z.array(
+    z.object({
+      day: z.int().min(1),
+      picks: z.array(z.object({ n: z.int().min(1), reason: z.string() })),
+    }),
+  ),
+});
+
+/** Total time the AI may take before the plan falls back to scoring alone (route limit is 60 s). */
+const BUDGET_MS = 40_000;
+/** Only retry when the first attempt failed fast (overloaded, per-minute limit), not after a long wait. */
+const RETRY_IF_FAILED_WITHIN_MS = 12_000;
+
+/**
+ * One LLM call for the whole plan (free-tier friendly), retried once if it fails quickly.
+ * Returns picks per day (index 0 = day 1), or null when the AI is unavailable so the caller
+ * falls back to top-scored outfits.
+ */
+export async function pickOutfits(compact: string, dayCount: number): Promise<{ picks: Pick[][] | null; quota: boolean }> {
+  const started = Date.now();
+  const attempt = async (timeoutMs: number) => {
+    const raw = await generateJson({
+      model: textModel(),
+      temperature: 0.4,
+      thinkingLevel: ThinkingLevel.LOW,
+      schema: pickSchema,
+      timeoutMs,
+      parts: [{ text: `${PROMPT}\n\n${compact}` }],
+    });
+    const parsed = pickSchema.safeParse(raw);
+    if (!parsed.success) throw new Error(`pick-outfits: unexpected shape ${JSON.stringify(raw).slice(0, 200)}`);
+    return parsed.data;
+  };
+
+  let data: z.infer<typeof pickSchema> | null = null;
+  try {
+    data = await attempt(BUDGET_MS);
+  } catch (err) {
+    if (err instanceof AiQuotaError) return { picks: null, quota: true };
+    const elapsed = Date.now() - started;
+    console.error("pick-outfits failed", elapsed, "ms:", err instanceof Error ? err.message : err);
+    if (elapsed < RETRY_IF_FAILED_WITHIN_MS) {
+      try {
+        data = await attempt(BUDGET_MS - elapsed);
+      } catch (retryErr) {
+        console.error("pick-outfits retry failed:", retryErr instanceof Error ? retryErr.message : retryErr);
+        return { picks: null, quota: retryErr instanceof AiQuotaError };
+      }
+    } else {
+      return { picks: null, quota: false };
+    }
+  }
+
+  const picks: Pick[][] = Array.from({ length: dayCount }, () => []);
+  for (const d of data.days) if (d.day >= 1 && d.day <= dayCount) picks[d.day - 1].push(...d.picks);
+  return { picks, quota: false };
+}

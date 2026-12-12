@@ -16,8 +16,9 @@ export function GarmentTile({
   children?: React.ReactNode;
 }) {
   const hex = displayHex(item);
-  // Blend the item's colour into the card colour, so the tile works in light and dark mode.
-  const background = `color-mix(in srgb, ${item.color === "multi" && !item.colorHex ? "#a78bfa" : hex} 20%, var(--card))`;
+  // Blend the item's colour into the inset-tile colour: works in light and dark mode, and white
+  // pieces still read as a tile on a white card.
+  const background = `color-mix(in srgb, ${item.color === "multi" && !item.colorHex ? "#a78bfa" : hex} 22%, var(--secondary))`;
   return (
     <div className={cn("relative flex items-center justify-center rounded-[20px]", className)} style={{ background }}>
       <GarmentIcon

@@ -1,0 +1,137 @@
+"use client";
+
+import { ArrowLeft, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useDeletePlan, useOutfitAction, usePlan } from "@/hooks/use-plans";
+import type { ItemDto } from "@/lib/api/client";
+import { itemName } from "@/lib/wardrobe/describe";
+import { slotOf } from "@/lib/outfits/generate";
+import { LABELS } from "@/lib/wardrobe/enums";
+import { GarmentTile } from "./garment-tile";
+import { daySummary } from "./planner-form";
+
+const SLOT_ORDER = { outer: 0, top: 1, full: 1, bottom: 2 } as const;
+
+/** Pieces in wearing order: outer layer, top (or full piece), bottom. */
+function ordered(items: ItemDto[]): ItemDto[] {
+  return [...items].sort((a, b) => (SLOT_ORDER[slotOf(a) ?? "top"] ?? 1) - (SLOT_ORDER[slotOf(b) ?? "top"] ?? 1));
+}
+
+export function PlanView({ planId, onBack }: { planId: string; onBack: () => void }) {
+  const { data, isPending, error } = usePlan(planId);
+  const swap = useOutfitAction(planId, "swap");
+  const wear = useOutfitAction(planId, "worn");
+  const remove = useDeletePlan();
+
+  const back = (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex h-12 items-center gap-2 self-start rounded-full bg-card px-4 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+    >
+      <ArrowLeft className="size-5" aria-hidden /> All plans
+    </button>
+  );
+
+  if (isPending) return <div className="flex flex-col gap-4">{back}<p className="text-muted-foreground">Opening your plan…</p></div>;
+  if (error || !data) return <div className="flex flex-col gap-4">{back}<p role="alert">{error?.message ?? "That plan no longer exists."}</p></div>;
+
+  const { plan, items } = data;
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const total = plan.days.reduce((n, d) => n + d.outfits.length, 0);
+  const actionError = swap.error ?? wear.error ?? remove.error;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {back}
+      <div>
+        <h1 className="text-[2rem] leading-tight font-semibold">{plan.place || "Your plan"}</h1>
+        <p className="text-base text-muted-foreground">
+          {plan.days.length} {plan.days.length === 1 ? "day" : "days"}, {total} {total === 1 ? "outfit" : "outfits"}
+        </p>
+        {!plan.aiUsed && (
+          <p className="mt-2 rounded-2xl bg-card px-4 py-3 text-base">
+            The AI was busy, so these were picked by matching rules alone.
+          </p>
+        )}
+      </div>
+      {actionError && <p role="alert" className="text-destructive">{actionError.message}</p>}
+
+      {plan.days.map((day, dayIndex) => (
+        <section key={dayIndex} aria-label={`Day ${dayIndex + 1}`} className="flex flex-col gap-3">
+          <div>
+            <h2 className="text-2xl leading-tight font-semibold">Day {dayIndex + 1}</h2>
+            <p className="text-base text-muted-foreground">{daySummary(day.settings)}</p>
+          </div>
+          {day.relaxed && (
+            <p className="text-base text-muted-foreground">
+              Not many of your clothes are marked for {LABELS.occasion[day.settings.occasion].toLowerCase()}, so some
+              ideas use other pieces.
+            </p>
+          )}
+          {day.outfits.length === 0 && (
+            <p className="rounded-[20px] bg-card p-4 text-base">Nothing in your wardrobe suits this day yet.</p>
+          )}
+          {day.outfits.map((outfit, i) => {
+            const pieces = ordered(outfit.itemIds.map((id) => byId.get(id)).filter((x): x is ItemDto => !!x));
+            return (
+              <article key={outfit.key} className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4">
+                {/* Always three across, so tiles are the same size whatever the outfit. */}
+                <div className="grid grid-cols-3 gap-2">
+                  {pieces.map((p) => (
+                    <GarmentTile key={p.id} item={p} className="aspect-square w-full" iconClassName="size-2/3" />
+                  ))}
+                </div>
+                <div className="flex flex-col gap-1.5 px-1.5">
+                  {day.outfits.length > 1 && <span className="text-sm text-muted-foreground">Option {i + 1}</span>}
+                  <p className="text-lg leading-snug font-semibold">{outfit.reason}</p>
+                  <ul className="text-base text-muted-foreground">
+                    {pieces.map((p) => (
+                      <li key={p.id}>{itemName(p)}</li>
+                    ))}
+                  </ul>
+                  {outfit.repeated && (
+                    <p className="text-sm text-muted-foreground">Repeats a top from another day: there weren&apos;t enough to go round.</p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2 px-1.5">
+                  <Button
+                    size="xl"
+                    disabled={!!outfit.wornAt || wear.isPending}
+                    onClick={() => wear.mutate({ day: dayIndex, key: outfit.key })}
+                  >
+                    {outfit.wornAt ? (
+                      <>
+                        <Check aria-hidden /> Worn
+                      </>
+                    ) : (
+                      "Wear this"
+                    )}
+                  </Button>
+                  <Button
+                    size="xl"
+                    variant="outline"
+                    disabled={swap.isPending || !!outfit.wornAt}
+                    onClick={() => swap.mutate({ day: dayIndex, key: outfit.key })}
+                  >
+                    Swap
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ))}
+
+      <Button
+        size="xl"
+        variant="ghost"
+        className="text-destructive"
+        disabled={remove.isPending}
+        onClick={() => remove.mutate(plan.id, { onSuccess: onBack })}
+      >
+        Delete this plan
+      </Button>
+    </div>
+  );
+}
