@@ -7,6 +7,7 @@ import type { ItemDto } from "@/lib/api/client";
 import { itemDetail, itemName } from "@/lib/wardrobe/describe";
 import { ItemEditor, type Field } from "./item-fields";
 import { ItemImage } from "./item-image";
+import { Spinner } from "./spinner";
 
 /** Rows to flag: everything when the AI wasn't sure, and fabric when it said "Not sure". */
 function fieldsToCheck(item: ItemDto): Field[] {
@@ -46,7 +47,11 @@ export function ReviewStack() {
         <span className="pb-0.5 text-base text-muted-foreground">{drafts.length} to check</span>
       </div>
 
-      <article className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4">
+      {/* Keyed by item: each new piece slides in as the last one is added or removed. */}
+      <article
+        key={item.id}
+        className="flex animate-in flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4 duration-300 fade-in slide-in-from-right-6"
+      >
         <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-secondary">
           <ItemImage item={item} size="full" />
         </div>
@@ -63,6 +68,7 @@ export function ReviewStack() {
         {!isFixing ? (
           <div className="flex flex-col gap-2 px-1.5">
             <Button size="xl" disabled={update.isPending} onClick={confirm}>
+              {update.isPending ? <Spinner /> : null}
               Yes, that&apos;s right
             </Button>
             <Button size="xl" variant="outline" onClick={() => setFixing(item.id)}>
@@ -72,7 +78,7 @@ export function ReviewStack() {
         ) : (
           <div className="flex flex-col gap-3 px-1.5">
             <ItemEditor
-              key={item.id}
+              key={`editor-${item.id}`}
               values={item}
               highlight={check}
               onChange={(patch) => update.mutate({ id: item.id, patch })}
@@ -88,6 +94,7 @@ export function ReviewStack() {
               </Button>
             )}
             <Button size="xl" disabled={update.isPending} onClick={confirm}>
+              {update.isPending ? <Spinner /> : null}
               Add to wardrobe
             </Button>
           </div>
@@ -95,8 +102,8 @@ export function ReviewStack() {
 
         <Button
           size="xl"
-          variant="ghost"
-          className="text-destructive"
+          variant="destructive"
+          className="mx-1.5"
           disabled={remove.isPending}
           onClick={() => remove.mutate(item.id)}
         >

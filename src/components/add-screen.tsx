@@ -1,16 +1,17 @@
 "use client";
 
-import { Camera, PenLine, RotateCcw } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, Clock, PenLine, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { usePhotoUpload, type UploadEntry } from "@/hooks/use-photo-upload";
 import { ManualAddSheet } from "./manual-add-sheet";
 import { ReviewStack } from "./review-stack";
+import { IndeterminateBar, Spinner } from "./spinner";
 
 const STATUS_TEXT: Record<UploadEntry["status"], string> = {
   waiting: "Waiting…",
   preparing: "Getting ready…",
-  finding: "Finding clothes…",
+  finding: "Finding clothes… about 20 seconds",
   done: "Done",
   empty: "",
   failed: "",
@@ -40,9 +41,9 @@ export function AddScreen() {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex min-h-40 flex-col justify-between rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+          className="flex min-h-28 items-center gap-4 rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary-foreground text-primary">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-primary">
             <Camera className="size-5" aria-hidden />
           </span>
           <span className="flex flex-col gap-1">
@@ -69,7 +70,11 @@ export function AddScreen() {
         <section aria-label="Uploads" className="flex flex-col gap-2">
           <ul className="flex flex-col gap-2">
             {upload.entries.map((e) => (
-              <li key={e.id} className="flex min-h-16 items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3">
+              <li
+                key={e.id}
+                className="flex min-h-16 animate-in items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3 duration-300 fade-in slide-in-from-bottom-2"
+              >
+                <StatusIcon status={e.status} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-muted-foreground">{e.file.name}</span>
                   <span className="block text-base font-medium">
@@ -77,6 +82,7 @@ export function AddScreen() {
                       ? `Found ${e.found} ${e.found === 1 ? "piece" : "pieces"}`
                       : (e.message ?? STATUS_TEXT[e.status])}
                   </span>
+                  {(e.status === "preparing" || e.status === "finding") && <IndeterminateBar className="mt-2" />}
                 </span>
                 {(e.status === "failed" || e.status === "empty") && (
                   <Button size="xl" variant="outline" className="h-12 shrink-0" onClick={() => upload.retry(e.id)}>
@@ -98,4 +104,35 @@ export function AddScreen() {
       <ManualAddSheet open={manual} onClose={() => setManual(false)} />
     </div>
   );
+}
+
+function StatusIcon({ status }: { status: UploadEntry["status"] }) {
+  const box = "flex size-9 shrink-0 items-center justify-center rounded-full";
+  switch (status) {
+    case "waiting":
+      return (
+        <span className={`${box} bg-secondary text-muted-foreground`}>
+          <Clock className="size-4" aria-hidden />
+        </span>
+      );
+    case "preparing":
+    case "finding":
+      return (
+        <span className={`${box} bg-secondary`}>
+          <Spinner className="size-4" />
+        </span>
+      );
+    case "done":
+      return (
+        <span className={`${box} animate-in bg-primary text-primary-foreground duration-300 zoom-in-50`}>
+          <CheckCircle2 className="size-5" aria-hidden />
+        </span>
+      );
+    default:
+      return (
+        <span className={`${box} animate-in bg-destructive/10 text-destructive duration-300 zoom-in-50`}>
+          <AlertCircle className="size-5" aria-hidden />
+        </span>
+      );
+  }
 }

@@ -10,6 +10,7 @@ import type { Group } from "@/lib/wardrobe/enums";
 import { Chip } from "./chip";
 import { GarmentTile } from "./garment-tile";
 import { ItemSheet } from "./item-sheet";
+import { Skeleton } from "./spinner";
 
 const FILTERS: Array<{ label: string; group?: Group }> = [
   { label: "All" },
@@ -43,7 +44,17 @@ export function WardrobeGrid() {
         ))}
       </div>
 
-      {isPending && <p className="text-muted-foreground">Loading your wardrobe…</p>}
+      {isPending && (
+        <div className="grid grid-cols-2 gap-3" role="status" aria-label="Loading your wardrobe">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-3 rounded-[28px] bg-card p-2.5 pb-4">
+              <Skeleton className="aspect-square w-full" />
+              <Skeleton className="mx-1.5 h-4 w-3/4 rounded-full" />
+              <Skeleton className="mx-1.5 h-3 w-1/2 rounded-full" />
+            </div>
+          ))}
+        </div>
+      )}
       {error && (
         <div className="flex flex-col gap-3">
           <p role="alert">{error.message}</p>
@@ -70,7 +81,7 @@ export function WardrobeGrid() {
       )}
 
       {/* Names and icons, not photos: uploaded photos are often messy. */}
-      <ul aria-label="Your clothes" className="grid grid-cols-2 gap-3">
+      <ul aria-label="Your clothes" className="grid animate-in grid-cols-2 gap-3 duration-500 fade-in">
         {shown.map((item) => (
           <li key={item.id}>
             <button

@@ -50,6 +50,8 @@ export async function generateJson(opts: {
    * flat-lay, LOW saved ~4 s of ~23 s but misread jeans as cotton shorts.
    */
   thinkingLevel?: ThinkingLevel;
+  /** Give up after this long (the route has a 60 s limit). */
+  timeoutMs?: number;
 }): Promise<unknown> {
   try {
     const res = await genai().models.generateContent({
@@ -60,6 +62,7 @@ export async function generateJson(opts: {
         responseMimeType: "application/json",
         responseJsonSchema: toGeminiSchema(opts.schema),
         ...(opts.thinkingLevel ? { thinkingConfig: { thinkingLevel: opts.thinkingLevel } } : {}),
+        ...(opts.timeoutMs ? { abortSignal: AbortSignal.timeout(opts.timeoutMs) } : {}),
       },
     });
     const text = res.text;

@@ -44,13 +44,14 @@ const FIELD_LABEL: Record<Field, string> = {
 /** Fields that apply to these values (sleeves/length depend on the type). */
 export function fieldsFor(values: Values): Field[] {
   const group = values.category ? groupOf(values.category) : undefined;
+  // Same order as the add-by-hand questions: type, cut, colour, then the rest.
   return [
     "type",
+    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
+    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "color",
     "pattern",
     "fabric",
-    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
-    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "occasions",
   ];
 }
@@ -113,7 +114,7 @@ export function ItemEditor({
               <ChevronDown className={cn("size-5 shrink-0 transition-transform", isOpen && "rotate-180")} aria-hidden />
             </button>
             {isOpen && (
-              <div className="bg-card px-4 py-4">
+              <div className="animate-in bg-card px-4 py-4 duration-200 fade-in slide-in-from-top-1">
                 <FieldPicker
                   field={field}
                   values={values}

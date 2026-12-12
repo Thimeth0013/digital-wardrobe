@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PhotoSwitch } from "@/components/photo-switch";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
@@ -12,12 +13,15 @@ export default function SettingsPage() {
       <section className="rounded-[28px] bg-card p-5">
         <ThemeSwitch />
       </section>
+      <section className="rounded-[28px] bg-card p-5">
+        <PhotoSwitch />
+      </section>
       <section className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
         <Suspense fallback={<p className="min-h-6 text-base text-muted-foreground">&nbsp;</p>}>
           <SignedInAs />
         </Suspense>
         <form action={signOutAction}>
-          <Button type="submit" variant="outline" size="xl" className="w-full">
+          <Button type="submit" variant="destructive" size="xl" className="w-full">
             Sign out
           </Button>
         </form>

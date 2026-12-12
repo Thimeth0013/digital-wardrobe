@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { useDeleteItem, useUpdateItem } from "@/hooks/use-items";
 import type { ItemDto } from "@/lib/api/client";
 import { itemDetail, itemName } from "@/lib/wardrobe/describe";
+import { ConfirmDialog } from "./confirm-dialog";
 import { GarmentTile } from "./garment-tile";
 import { ItemEditor } from "./item-fields";
 
@@ -28,7 +29,7 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
       >
         {item && (
           <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-4">
-            <GarmentTile item={item} className="aspect-[4/3] w-full" iconClassName="size-1/2" />
+            <GarmentTile item={item} className="aspect-[4/3] w-full" iconClassName="size-1/2" photoSize="full" photoFit="contain" />
             <div className="flex flex-col gap-1">
               <SheetTitle className="text-2xl leading-tight font-semibold">{itemName(item)}</SheetTitle>
               <SheetDescription className="text-base">
@@ -39,19 +40,22 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
             <ItemEditor key={item.id} values={item} onChange={(patch) => update.mutate({ id: item.id, patch })} />
             {update.error && <p role="alert" className="text-destructive">{update.error.message}</p>}
 
-            <Button
-              size="xl"
-              variant="ghost"
-              className="text-destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (!confirmRemove) return setConfirmRemove(true);
-                remove.mutate(item.id, { onSuccess: close });
-              }}
-            >
-              {confirmRemove ? "Tap again to remove for good" : "Remove from wardrobe"}
+            <Button size="xl" variant="destructive" onClick={() => setConfirmRemove(true)}>
+              Remove from wardrobe
             </Button>
-            {remove.error && <p role="alert" className="text-destructive">{remove.error.message}</p>}
+            <ConfirmDialog
+              open={confirmRemove}
+              onOpenChange={(o) => {
+                setConfirmRemove(o);
+                if (!o) remove.reset();
+              }}
+              title="Remove this piece?"
+              description={`${itemName(item)} will be removed from your wardrobe for good, along with its photos.`}
+              confirmLabel="Remove"
+              pending={remove.isPending}
+              error={remove.error?.message}
+              onConfirm={() => remove.mutate(item.id, { onSuccess: close })}
+            />
           </div>
         )}
       </SheetContent>
