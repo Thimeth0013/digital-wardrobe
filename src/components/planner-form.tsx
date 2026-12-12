@@ -133,10 +133,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
         onClick={() => setAdvanced((a) => !a)}
         className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] bg-secondary px-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
       >
-        <span className="flex flex-col">
-          <span className="text-base font-semibold">Set each day separately</span>
-          <span className="text-sm text-muted-foreground">Different outfits, weather or occasion per day</span>
-        </span>
+        <span className="text-base font-semibold">Set each day separately</span>
         <span className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", advanced ? "bg-primary" : "bg-border")}>
           <span className={cn("absolute top-1 size-6 rounded-full bg-card shadow transition-[left]", advanced ? "left-7" : "left-1")} />
         </span>
