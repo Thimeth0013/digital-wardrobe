@@ -40,9 +40,9 @@ export function AddScreen() {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex min-h-40 flex-col justify-between rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+          className="flex min-h-28 items-center gap-4 rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary-foreground text-primary">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-primary">
             <Camera className="size-5" aria-hidden />
           </span>
           <span className="flex flex-col gap-1">
