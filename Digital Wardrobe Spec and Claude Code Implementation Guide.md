@@ -26,6 +26,7 @@ These override anything below that disagrees.
 - **No laundry toggle.** The owner removed "Put in the wash". The `laundry` status stays in the enums, unused by the UI.
 - **Home** (the Wardrobe tab) opens with a greeting that uses the phone's clock and the person's first name: "Good morning / afternoon / evening, Name", with their profile picture on the right. The picture opens the Profile page (sign out, appearance). There is no other header.
 - **Dark mode.** Profile offers Light / Dark / System, saved per device.
+- **Show real photos.** A Profile switch, saved per device and off by default. When it is on, items that came from a photo show their cropped photo instead of the icon in the wardrobe, the item sheet and outfit plans.
 - **Visual style** follows the owner's references: a light cool canvas, white rounded cards, black pill buttons, black selected chips, a floating black tab bar and large headings in Manrope.
 - **AI preview images** are deferred. The collage is the only preview for now.
 

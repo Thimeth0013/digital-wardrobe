@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PhotoSwitch } from "@/components/photo-switch";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
@@ -9,8 +10,9 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-[2rem] leading-tight font-semibold">Profile</h1>
-      <section className="rounded-[28px] bg-card p-5">
+      <section className="flex flex-col gap-5 rounded-[28px] bg-card p-5">
         <ThemeSwitch />
+        <PhotoSwitch />
       </section>
       <section className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
         <Suspense fallback={<p className="min-h-6 text-base text-muted-foreground">&nbsp;</p>}>

@@ -28,7 +28,7 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
       >
         {item && (
           <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-4">
-            <GarmentTile item={item} className="aspect-[4/3] w-full" iconClassName="size-1/2" />
+            <GarmentTile item={item} className="aspect-[4/3] w-full" iconClassName="size-1/2" photoSize="full" photoFit="contain" />
             <div className="flex flex-col gap-1">
               <SheetTitle className="text-2xl leading-tight font-semibold">{itemName(item)}</SheetTitle>
               <SheetDescription className="text-base">
