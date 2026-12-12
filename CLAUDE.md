@@ -36,7 +36,9 @@ This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers t
 
 ## Architecture
 
-Every route handler starts with `const userId = await requireUserId()` and passes `userId` into `src/lib/db/*`, `src/lib/ai/*` and `src/lib/images/*`. A client-sent userId is never trusted. Enum lists in `src/lib/wardrobe/enums.ts` feed the zod schemas, which in turn generate the Gemini `responseSchema` and drive the UI chips.
+Every route handler is wrapped in `withApi(...)` (`src/lib/api/errors.ts`), starts with `const userId = await requireUserId()`, and passes `userId` into `src/lib/db/*`, `src/lib/ai/*` and `src/lib/images/*`. A client-sent userId is never trusted. Inside a handler, `throw new ApiError(code, message, status)` for any expected failure; `withApi` turns it into the shared error shape and hides unexpected errors behind a 500.
+
+`src/proxy.ts` (Next 16's replacement for `middleware.ts`) is the first auth gate: signed-out page requests redirect to `/login?callbackUrl=...`, and signed-out `/api/*` requests get a 401 JSON response. Its rules live as pure functions in `src/lib/access.ts`. Enum lists in `src/lib/wardrobe/enums.ts` feed the zod schemas, which in turn generate the Gemini `responseSchema` and drive the UI chips.
 
 Two server flows carry the app:
 
@@ -49,7 +51,10 @@ Two server flows carry the app:
 - Model ids come from `GEMINI_TEXT_MODEL` and `GEMINI_IMAGE_MODEL`. Check current model ids, SDK APIs and library versions against live docs before pinning.
 - Images live in Cloudinary (free tier) under public id `u/{userId}/{uuid}`, never in MongoDB. `sharp` does all cropping and resizing before upload, so Cloudinary transformation credits stay unspent. Delivery URLs are public. Logs carry no image bytes.
 - Daily caps per user, in the `usage` collection: 100 photos, 100 suggestions, 5 AI preview images. A generated preview is saved once to `previewImageUrl` and reused.
-- Auth.js v5 with an explicit JWT session strategy. `ALLOWED_EMAILS` is checked in the `signIn` callback. Middleware leaves only `/login` and `/api/auth/*` public.
+- Auth.js v5 (`next-auth@5` beta) in `src/lib/auth.ts`, JWT sessions, MongoDB adapter for users/accounts. `session.user.id` is the `users._id` string. `ALLOWED_EMAILS` and Google's `email_verified` are checked in the `signIn` callback. Only `/login` and `/api/auth/*` are public.
+- `@auth/mongodb-adapter` declares a `mongodb@^6` peer, but v6 carries critical advisories, so `package.json` `overrides` makes the adapter share the app's `mongodb@7`. Keep the override until the adapter supports v7.
+- Pages that read the session (`auth()`) or the URL must do it inside `<Suspense>`, as Cache Components requires.
+- Buttons for primary actions use `size="xl"` (56px), a size added to the shadcn Button for the tap-target rule.
 - API errors use the shape `{ error: { code, message } }`, with messages in plain words.
 - UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
 - Environment variables are listed in spec section 10. `.env.example` is the committed template with blank values; real values go only in `.env.local`. `MONGODB_URI` must name the database in its path (`/wardrobe`), because `getDb()` uses the URI's database.
