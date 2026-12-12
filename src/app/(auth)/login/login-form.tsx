@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
+import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "./actions";
 
@@ -31,7 +32,13 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" size="xl" className="w-full" disabled={pending}>
-      {pending ? "Opening Google…" : "Continue with Google"}
+      {pending ? (
+        <>
+          <Spinner /> Opening Google
+        </>
+      ) : (
+        "Continue with Google"
+      )}
     </Button>
   );
 }

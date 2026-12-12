@@ -10,6 +10,7 @@ import { slotOf } from "@/lib/outfits/generate";
 import { LABELS } from "@/lib/wardrobe/enums";
 import { ConfirmDialog } from "./confirm-dialog";
 import { GarmentTile } from "./garment-tile";
+import { Skeleton, Spinner } from "./spinner";
 import { daySummary } from "./planner-form";
 
 const SLOT_ORDER = { outer: 0, top: 1, full: 1, bottom: 2 } as const;
@@ -36,7 +37,26 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
     </button>
   );
 
-  if (isPending) return <div className="flex flex-col gap-4">{back}<p className="text-muted-foreground">Opening your plan…</p></div>;
+  if (isPending)
+    return (
+      <div className="flex flex-col gap-6" role="status" aria-label="Opening your plan">
+        {back}
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-2/3 rounded-full" />
+          <Skeleton className="h-4 w-1/3 rounded-full" />
+        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4">
+            <div className="grid grid-cols-3 gap-2">
+              <Skeleton className="aspect-square" />
+              <Skeleton className="aspect-square" />
+            </div>
+            <Skeleton className="mx-1.5 h-5 w-5/6 rounded-full" />
+            <Skeleton className="mx-1.5 h-4 w-1/2 rounded-full" />
+          </div>
+        ))}
+      </div>
+    );
   if (error || !data) return <div className="flex flex-col gap-4">{back}<p role="alert">{error?.message ?? "That plan no longer exists."}</p></div>;
 
   const { plan, items } = data;
@@ -44,7 +64,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
   const total = plan.days.reduce((n, d) => n + d.outfits.length, 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex animate-in flex-col gap-6 duration-500 fade-in">
       {back}
       <div>
         <h1 className="text-[2rem] leading-tight font-semibold">{plan.place || "Your plan"}</h1>
@@ -81,7 +101,11 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
           {day.outfits.map((outfit, i) => {
             const pieces = ordered(outfit.itemIds.map((id) => byId.get(id)).filter((x): x is ItemDto => !!x));
             return (
-              <article key={outfit.key} className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4">
+              // Keyed by outfit: a swapped-in outfit fades and settles into place.
+              <article
+                key={outfit.key}
+                className="flex animate-in flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4 duration-500 fade-in zoom-in-[0.97]"
+              >
                 {/* Always three across, so tiles are the same size whatever the outfit. */}
                 <div className="grid grid-cols-3 gap-2">
                   {pieces.map((p) => (
@@ -107,8 +131,12 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     onClick={() => wear.mutate({ day: dayIndex, key: outfit.key })}
                   >
                     {outfit.wornAt ? (
-                      <>
+                      <span className="flex animate-in items-center gap-2 duration-300 zoom-in-90">
                         <Check aria-hidden /> Worn
+                      </span>
+                    ) : wear.isPending && wear.variables?.key === outfit.key ? (
+                      <>
+                        <Spinner /> Saving
                       </>
                     ) : (
                       "Wear this"
@@ -120,7 +148,13 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     disabled={swap.isPending || !!outfit.wornAt}
                     onClick={() => swap.mutate({ day: dayIndex, key: outfit.key })}
                   >
-                    {swap.isPending && swap.variables?.key === outfit.key ? "Swapping…" : "Swap"}
+                    {swap.isPending && swap.variables?.key === outfit.key ? (
+                      <>
+                        <Spinner /> Swapping
+                      </>
+                    ) : (
+                      "Swap"
+                    )}
                   </Button>
                 </div>
                 {/* Messages show on the card that was tapped, not at the top of the page. */}

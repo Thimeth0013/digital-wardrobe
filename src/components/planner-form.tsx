@@ -8,6 +8,7 @@ import { MAX_DAYS, MAX_PER_DAY, MAX_WISHES } from "@/lib/outfits/schemas";
 import { BANDS, type Band, type DaySettings, type DayWeather } from "@/lib/outfits/types";
 import { LABELS, OCCASIONS, type Occasion } from "@/lib/wardrobe/enums";
 import { cn } from "@/lib/utils";
+import { AiWorking } from "./ai-working";
 import { Chip } from "./chip";
 
 const BAND_LABEL: Record<Band, string> = { hot: "Hot", warm: "Warm", mild: "Mild", cool: "Cool" };
@@ -199,23 +200,31 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
         />
       </label>
 
-      {create.error && <p role="alert" className="text-destructive">{create.error.message}</p>}
-      <Button
-        size="xl"
-        disabled={create.isPending}
-        onClick={() =>
-          create.mutate(
-            { place: place.trim() || undefined, wishes: wishes.trim() || undefined, days },
-            { onSuccess: (plan) => onCreated(plan.id) },
-          )
-        }
-      >
-        {create.isPending ? "Putting outfits together…" : dayCount === 1 ? "Plan my outfits" : `Plan ${dayCount} days`}
-      </Button>
-      {create.isPending && (
-        <p className="-mt-3 text-center text-sm text-muted-foreground" role="status">
-          This can take up to 40 seconds.
-        </p>
+      {create.error && <p role="alert" className="animate-in text-destructive fade-in">{create.error.message}</p>}
+      {create.isPending ? (
+        <AiWorking
+          className="animate-in duration-300 fade-in zoom-in-95"
+          title="Planning your outfits"
+          steps={[
+            "Checking what suits the weather…",
+            "Matching colours and patterns…",
+            "Asking the AI to pick the best…",
+            "Writing why each one works…",
+            "This can take up to 40 seconds",
+          ]}
+        />
+      ) : (
+        <Button
+          size="xl"
+          onClick={() =>
+            create.mutate(
+              { place: place.trim() || undefined, wishes: wishes.trim() || undefined, days },
+              { onSuccess: (plan) => onCreated(plan.id) },
+            )
+          }
+        >
+          {dayCount === 1 ? "Plan my outfits" : `Plan ${dayCount} days`}
+        </Button>
       )}
     </div>
   );

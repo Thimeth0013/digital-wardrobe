@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "./spinner";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -38,7 +39,13 @@ export function ConfirmDialog({
         {error && <p role="alert" className="text-base text-destructive">{error}</p>}
         <div className="flex flex-col gap-2">
           <Button size="xl" variant="danger" disabled={pending} onClick={onConfirm}>
-            {pending ? "Deleting…" : confirmLabel}
+            {pending ? (
+              <>
+                <Spinner /> Deleting
+              </>
+            ) : (
+              confirmLabel
+            )}
           </Button>
           <Button size="xl" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel

@@ -11,6 +11,7 @@ import { GROUPS, groupOf, LABELS, LENGTH_GROUPS, SLEEVE_GROUPS, type Category, t
 import { itemAttributesSchema } from "@/lib/wardrobe/schemas";
 import { cn } from "@/lib/utils";
 import { GarmentIcon } from "./garment-icon";
+import { Spinner } from "./spinner";
 import { GarmentTile } from "./garment-tile";
 import { ColourPicker, FieldPicker, ItemEditor, KindTiles, type Values } from "./item-fields";
 
@@ -68,13 +69,18 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
   const [values, setValues] = useState<Values>(START);
   const [group, setGroup] = useState<Group | undefined>();
   const [index, setIndex] = useState(0);
+  // Which way the last move went, so the next question slides in from the right side.
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const create = useCreateItem();
 
   const steps = stepsFor(values.category ? groupOf(values.category) : group);
   const step = steps[index];
   const parsed = itemAttributesSchema.safeParse(values);
 
-  const next = () => setIndex((i) => Math.min(i + 1, steps.length - 1));
+  const next = () => {
+    setDirection("forward");
+    setIndex((i) => Math.min(i + 1, steps.length - 1));
+  };
   const pickAndNext = (patch: ItemPatchBody) => {
     setValues((v) => apply(v, patch));
     setTimeout(next, ADVANCE_MS);
@@ -83,6 +89,7 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
     setValues(START);
     setGroup(undefined);
     setIndex(0);
+    setDirection("forward");
     create.reset();
     onClose();
   };
@@ -96,7 +103,10 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
               type="button"
               aria-label="Back"
               disabled={index === 0}
-              onClick={() => setIndex((i) => Math.max(0, i - 1))}
+              onClick={() => {
+                setDirection("back");
+                setIndex((i) => Math.max(0, i - 1));
+              }}
               className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary outline-none disabled:opacity-30 focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
               <ArrowLeft className="size-5" aria-hidden />
@@ -121,10 +131,24 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
             </button>
           </div>
 
-          <SheetTitle className="mt-6 text-[1.75rem] leading-tight font-semibold">{QUESTION[step]}</SheetTitle>
+          <SheetTitle
+            key={`title-${step}`}
+            className={cn(
+              "mt-6 animate-in text-[1.75rem] leading-tight font-semibold duration-300 fade-in",
+              direction === "forward" ? "slide-in-from-right-6" : "slide-in-from-left-6",
+            )}
+          >
+            {QUESTION[step]}
+          </SheetTitle>
           <SheetDescription className="sr-only">Add a piece by hand, step {index + 1} of {steps.length}</SheetDescription>
 
-          <div className="mt-5 flex-1 overflow-y-auto pb-4">
+          <div
+            key={`body-${step}`}
+            className={cn(
+              "mt-5 flex-1 animate-in overflow-y-auto pb-4 duration-300 fade-in",
+              direction === "forward" ? "slide-in-from-right-6" : "slide-in-from-left-6",
+            )}
+          >
             {step === "group" && (
               <div className="grid grid-cols-2 gap-2">
                 {GROUPS.map((g) => (
@@ -204,6 +228,7 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
               disabled={!parsed.success || create.isPending}
               onClick={() => parsed.success && create.mutate(parsed.data, { onSuccess: close })}
             >
+              {create.isPending ? <Spinner /> : null}
               Save to wardrobe
             </Button>
           )}
