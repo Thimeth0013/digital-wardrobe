@@ -19,6 +19,7 @@ This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers t
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`)
 - `npx vitest run <file>`: one test file; add `-t "<test name>"` for a single test
+- `npm run test:integration`: `*.integration.test.ts` against the real MongoDB and Cloudinary in `.env.local`, using throwaway `itest…` user ids and cleaning up. Run it after touching `src/lib/db/*` or `src/lib/images/storage.ts`.
 - `GET /api/health` pings MongoDB (needs `MONGODB_URI` in `.env.local`)
 
 ## Ground rules
@@ -38,7 +39,9 @@ This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers t
 
 Every route handler is wrapped in `withApi(...)` (`src/lib/api/errors.ts`), starts with `const userId = await requireUserId()`, and passes `userId` into `src/lib/db/*`, `src/lib/ai/*` and `src/lib/images/*`. A client-sent userId is never trusted. Inside a handler, `throw new ApiError(code, message, status)` for any expected failure; `withApi` turns it into the shared error shape and hides unexpected errors behind a 500.
 
-`src/proxy.ts` (Next 16's replacement for `middleware.ts`) is the first auth gate: signed-out page requests redirect to `/login?callbackUrl=...`, and signed-out `/api/*` requests get a 401 JSON response. Its rules live as pure functions in `src/lib/access.ts`. Enum lists in `src/lib/wardrobe/enums.ts` feed the zod schemas, which in turn generate the Gemini `responseSchema` and drive the UI chips.
+`src/proxy.ts` (Next 16's replacement for `middleware.ts`) is the first auth gate: signed-out page requests redirect to `/login?callbackUrl=...`, and signed-out `/api/*` requests get a 401 JSON response. Its rules live as pure functions in `src/lib/access.ts`. Enum lists in `src/lib/wardrobe/enums.ts` feed the zod schemas, which in turn generate the Gemini `responseSchema` and drive the UI chips. The plain-word chip labels (`LABELS`) live there too.
+
+`finalizeItem` takes the chosen attributes and derives `group`, `warmth`, `breathability` and `compactLine`. It also drops fields that don't apply: sleeve outside top/outer/onepiece, length outside bottom/onepiece, and a secondary colour equal to the main one. `src/lib/db/items.ts` runs it on every insert and update; in `updateItem`, `null` clears an attribute and a changed tag sets `ai.edited`.
 
 Two server flows carry the app:
 
@@ -47,9 +50,11 @@ Two server flows carry the app:
 
 ## Gotchas
 
-- Gemini `box_2d` is `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Swapping the axes is the most likely crop bug, so keep it under test.
+- Gemini `box_2d` is `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Swapping the axes is the most likely crop bug, so convert it once to the named-key `Box` (`{ ymin, xmin, ymax, xmax }`), which `sourceBox` stores too. `crop.test.ts` checks real pixels on a non-square image.
 - Model ids come from `GEMINI_TEXT_MODEL` and `GEMINI_IMAGE_MODEL`. Check current model ids, SDK APIs and library versions against live docs before pinning.
-- Images live in Cloudinary (free tier) under public id `u/{userId}/{uuid}`, never in MongoDB. `sharp` does all cropping and resizing before upload, so Cloudinary transformation credits stay unspent. Delivery URLs are public. Logs carry no image bytes.
+- Images live in Cloudinary (free tier) under public id `u/{userId}/{uuid}`, never in MongoDB. `sharp` does all cropping and resizing before upload, so Cloudinary transformation credits stay unspent. Delivery URLs are public. Items store only URLs; `deleteImage(userId, url)` recovers the public id from the URL and refuses ids outside the user's prefix. Logs carry no image bytes.
+- HEIC is deliberately unsupported for now (owner's call): `compressPhoto` rejects it with a friendly message.
+- Vitest aliases `server-only` to an empty module, so server code can be unit-tested.
 - Daily caps per user, in the `usage` collection: 100 photos, 100 suggestions, 5 AI preview images. A generated preview is saved once to `previewImageUrl` and reused.
 - Auth.js v5 (`next-auth@5` beta) in `src/lib/auth.ts`, JWT sessions, MongoDB adapter for users/accounts. `session.user.id` is the `users._id` string. `ALLOWED_EMAILS` and Google's `email_verified` are checked in the `signIn` callback. Only `/login` and `/api/auth/*` are public.
 - `@auth/mongodb-adapter` declares a `mongodb@^6` peer, but v6 carries critical advisories, so `package.json` `overrides` makes the adapter share the app's `mongodb@7`. Keep the override until the adapter supports v7.
