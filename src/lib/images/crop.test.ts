@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { boxAreaFraction, boxToPixelRect, cropGarment, isUsableBox, normalizePhoto } from "./crop";
+import { cropGarment, normalizePhoto } from "./crop";
+import { boxAreaFraction, boxToPixelRect, isUsableBox } from "./crop-math";
 
 const box = (ymin: number, xmin: number, ymax: number, xmax: number) => ({ ymin, xmin, ymax, xmax });
 
