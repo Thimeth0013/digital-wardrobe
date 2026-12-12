@@ -1,4 +1,5 @@
 import { COLOR_HEX, COLORS, type Color } from "./enums";
+import { SHADES } from "./palette";
 
 /**
  * Exact colours (from the colour wheel) and their link to the named colours that
@@ -50,9 +51,13 @@ const ANCHORS: Record<Exclude<Color, "multi">, string[]> = {
   purple: ["#800080", "#9370db", "#4b0082"],
 };
 
-const NAMED = COLORS.filter((c): c is Exclude<Color, "multi"> => c !== "multi").flatMap((c) =>
-  [COLOR_HEX[c], ...ANCHORS[c]].map((hex) => [c, toLab(hexToRgb(hex))] as const),
-);
+const NAMED = [
+  ...COLORS.filter((c): c is Exclude<Color, "multi"> => c !== "multi").flatMap((c) =>
+    [COLOR_HEX[c], ...ANCHORS[c]].map((hex) => [c, toLab(hexToRgb(hex))] as const),
+  ),
+  // Every palette shade maps exactly to its declared base colour.
+  ...SHADES.map((s) => [s.base, toLab(hexToRgb(s.hex))] as const),
+];
 
 /** The named colour closest to an exact colour. Never returns "multi". */
 export function nearestColor(hex: string): Color {

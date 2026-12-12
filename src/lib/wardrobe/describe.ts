@@ -1,4 +1,5 @@
 import { LABELS, type Category, type Color, type Fabric, type Length, type Occasion, type Pattern, type Sleeve } from "./enums";
+import { shadeOf } from "./palette";
 
 /** Plain-word item names built from the tags, e.g. "Striped navy linen shirt". */
 
@@ -12,10 +13,21 @@ const PATTERN_WORD: Partial<Record<Pattern, string>> = {
 // Fabrics that don't help someone picture the garment are left out of the name.
 const SILENT_FABRICS: Fabric[] = ["unknown", "blend"];
 
-export function itemName(item: { category: Category; color: Color; pattern: Pattern; fabric: Fabric }): string {
+/** The colour in words: the picked shade's name ("Brick") when there is one, else the named colour. */
+export function colorLabel(item: { color: Color; colorHex?: string }): string {
+  return shadeOf(item.colorHex)?.label ?? LABELS.color[item.color];
+}
+
+export function itemName(item: {
+  category: Category;
+  color: Color;
+  colorHex?: string;
+  pattern: Pattern;
+  fabric: Fabric;
+}): string {
   const words = [
     PATTERN_WORD[item.pattern],
-    item.color === "multi" ? "multicoloured" : LABELS.color[item.color].toLowerCase(),
+    item.color === "multi" && !item.colorHex ? "multicoloured" : colorLabel(item).toLowerCase(),
     SILENT_FABRICS.includes(item.fabric) ? undefined : LABELS.fabric[item.fabric].toLowerCase(),
     LABELS.category[item.category].toLowerCase(),
   ].filter(Boolean);

@@ -32,3 +32,17 @@ describe("tint", () => {
     expect(tint("#ffffff")).toBe("rgb(255 255 255)");
   });
 });
+
+describe("palette", () => {
+  it("maps every shade to its declared named colour", async () => {
+    const { SHADES } = await import("./palette");
+    for (const s of SHADES) expect([s.id, nearestColor(s.hex)]).toEqual([s.id, s.base]);
+  });
+
+  it("has unique ids and lowercase 6-digit hexes, and stays short per family", async () => {
+    const { PALETTE, SHADES } = await import("./palette");
+    expect(new Set(SHADES.map((s) => s.id)).size).toBe(SHADES.length);
+    for (const s of SHADES) expect(s.hex).toMatch(/^#[0-9a-f]{6}$/);
+    for (const f of PALETTE) expect(f.shades.length).toBeLessThanOrEqual(7);
+  });
+});

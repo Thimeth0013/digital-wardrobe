@@ -2,11 +2,10 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { nearestColor } from "@/lib/wardrobe/colors";
+import { colorLabel } from "@/lib/wardrobe/describe";
+import { PALETTE, shadeOf } from "@/lib/wardrobe/palette";
 import {
   CATEGORIES_BY_GROUP,
-  COLORS,
   FABRICS,
   GROUPS,
   groupOf,
@@ -61,7 +60,7 @@ function valueText(field: Field, v: Values): string | undefined {
     case "type":
       return v.category && LABELS.category[v.category];
     case "color":
-      return v.color && (v.colorHex ? `${LABELS.color[v.color]}, your shade` : LABELS.color[v.color]);
+      return v.color && colorLabel({ color: v.color, colorHex: v.colorHex });
     case "pattern":
       return v.pattern && LABELS.pattern[v.pattern];
     case "fabric":
@@ -263,57 +262,53 @@ function OccasionPicker({ values, onChange }: { values: Values; onChange: OnChan
   );
 }
 
-/** Named swatches, plus "More colours" with the phone's colour wheel for an exact shade. */
+/**
+ * Colour families (black/white/grey, earthy, pastel, bright, dark), one family at a time so the
+ * choice stays small. A pick saves the shade's exact hex; the named colour is derived from it.
+ */
 export function ColourPicker({ values, onChange }: { values: Values; onChange: OnChange }) {
-  const [more, setMore] = useState(Boolean(values.colorHex));
-  const [draft, setDraft] = useState(values.colorHex ?? "#3b5b7a");
-  const closest = nearestColor(draft);
+  const current = shadeOf(values.colorHex);
+  const startFamily = PALETTE.find((f) => f.shades.some((s) => s.id === current?.id)) ?? PALETTE[0];
+  const [familyId, setFamilyId] = useState(startFamily.id);
+  const family = PALETTE.find((f) => f.id === familyId) ?? PALETTE[0];
+  const multi = values.color === "multi" && !values.colorHex;
+
   return (
     <div className="flex flex-col gap-4">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Colour family">
+        {PALETTE.map((f) => (
+          <Chip key={f.id} selected={f.id === familyId} onClick={() => setFamilyId(f.id)} className="shrink-0">
+            {f.label}
+          </Chip>
+        ))}
+      </div>
       <div className="grid grid-cols-4 gap-x-2 gap-y-3">
-        {COLORS.map((c) => {
-          const selected = values.color === c && !values.colorHex;
+        {family.shades.map((shade) => {
+          const selected = current?.id === shade.id;
           return (
             <button
-              key={c}
+              key={shade.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => onChange({ color: c, colorHex: null })}
+              onClick={() => onChange({ colorHex: shade.hex, color: shade.base })}
               className="flex min-h-16 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-black/25"
             >
-              <Swatch
-                color={c}
-                className={cn("size-10", selected && "ring-2 ring-black ring-offset-2 ring-offset-card")}
+              <span
+                aria-hidden
+                className={cn(
+                  "size-11 rounded-full border border-black/15",
+                  selected && "ring-2 ring-black ring-offset-2 ring-offset-card",
+                )}
+                style={{ background: shade.hex }}
               />
-              <span className={cn(selected && "font-semibold")}>{LABELS.color[c]}</span>
+              <span className={cn("text-center leading-tight", selected && "font-semibold")}>{shade.label}</span>
             </button>
           );
         })}
       </div>
-
-      <Button type="button" variant="outline" size="xl" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-        {more ? "Hide colour wheel" : "More colours"}
-      </Button>
-      {more && (
-        <div className="flex flex-col gap-3 rounded-[20px] bg-secondary p-4">
-          <label className="flex flex-col gap-2 text-sm text-muted-foreground">
-            Pick the exact shade
-            <input
-              type="color"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              className="h-16 w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0"
-            />
-          </label>
-          <p className="text-base">
-            Closest match: <span className="font-semibold">{LABELS.color[closest]}</span>. Outfit ideas treat it as{" "}
-            {LABELS.color[closest].toLowerCase()}.
-          </p>
-          <Button type="button" size="xl" onClick={() => onChange({ colorHex: draft, color: closest })}>
-            Use this colour
-          </Button>
-        </div>
-      )}
+      <Chip selected={multi} onClick={() => onChange({ color: "multi", colorHex: null })} className="self-start">
+        <Swatch color="multi" /> Many colours
+      </Chip>
     </div>
   );
 }

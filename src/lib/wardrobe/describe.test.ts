@@ -30,3 +30,14 @@ describe("itemDetail", () => {
     expect(itemDetail({ occasions: ["festive"] })).toBe("For festive");
   });
 });
+
+describe("shade names", () => {
+  it("uses the picked shade's name, falling back to the named colour", async () => {
+    const { itemName, colorLabel } = await import("./describe");
+    expect(itemName({ category: "shirt", color: "red", colorHex: "#a5432f", pattern: "plain", fabric: "linen" })).toBe(
+      "Brick linen shirt",
+    );
+    expect(colorLabel({ color: "navy", colorHex: "#123456" })).toBe("Navy"); // not a palette shade
+    expect(colorLabel({ color: "olive" })).toBe("Olive");
+  });
+});

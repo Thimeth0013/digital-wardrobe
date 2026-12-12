@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
@@ -22,6 +23,8 @@ export default function SettingsPage() {
 }
 
 async function SignedInAs() {
+  // auth() uses crypto randomness, so it must run per request, never during prerender.
+  await connection();
   const session = await auth();
   const who = session?.user?.name ?? session?.user?.email;
   if (!who) return null;

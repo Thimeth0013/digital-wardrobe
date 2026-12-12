@@ -31,7 +31,7 @@ export function WardrobeGrid() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[2rem] leading-tight font-semibold">Your wardrobe</h1>
+        <h2 className="text-2xl leading-tight font-semibold">Your wardrobe</h2>
         {items && items.length > 0 && (
           <p className="text-base text-muted-foreground">
             {items.length} {items.length === 1 ? "piece" : "pieces"}
