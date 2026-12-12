@@ -77,3 +77,14 @@ describe("items repository (live MongoDB)", () => {
     expect(await getItem(userId, item.id)).toBeNull();
   });
 });
+
+describe("items repository exact colours (live MongoDB)", () => {
+  it("stores colorHex, derives color, and a named-colour pick with colorHex: null clears it", async () => {
+    const [item] = await insertItems(userId, [draft({ colorHex: "#000080" })]);
+    expect(item).toMatchObject({ color: "navy", colorHex: "#000080" });
+    const named = await updateItem(userId, item.id, { color: "red", colorHex: null });
+    expect(named?.color).toBe("red");
+    expect(named).not.toHaveProperty("colorHex");
+    await deleteItem(userId, item.id);
+  });
+});

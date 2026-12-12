@@ -3,7 +3,7 @@ import { COLOR_HEX, type Category, type Color } from "@/lib/wardrobe/enums";
 
 /**
  * Simple garment silhouettes on a 64x64 grid, filled with the item's colour.
- * One shape per family; placeholder art until the design pass after the MVP.
+ * One shape per family; placeholder art until a proper illustration pass.
  */
 type Shape = "tshirt" | "tank" | "shirt" | "sweater" | "jacket" | "trousers" | "shorts" | "skirt" | "dress" | "jumpsuit" | "wrap";
 
@@ -50,25 +50,41 @@ const PATHS: Record<Shape, string> = {
 
 const MULTI = ["#dc2626", "#facc15", "#16a34a", "#2563eb", "#7e22ce"];
 
-export function GarmentIcon({ category, color, className }: { category: Category; color: Color; className?: string }) {
+/**
+ * `hexes` (exact colours, main first) win over the named `color`. Several colours are drawn
+ * as diagonal bands; the AI's named "multi" as a soft rainbow.
+ */
+export function GarmentIcon({
+  category,
+  color,
+  hexes = [],
+  className,
+}: {
+  category: Category;
+  color: Color;
+  hexes?: string[];
+  className?: string;
+}) {
   const gradientId = useId();
-  const fill = color === "multi" ? `url(#${gradientId})` : COLOR_HEX[color];
+  const bands = hexes.length > 1 ? hexes : !hexes.length && color === "multi" ? MULTI : null;
+  const fill = bands ? `url(#${gradientId})` : (hexes[0] ?? COLOR_HEX[color]);
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
-      {color === "multi" && (
+      {bands && (
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            {MULTI.map((c, i) => (
-              <stop key={c} offset={i / (MULTI.length - 1)} stopColor={c} />
-            ))}
+            {bands.flatMap((c, i) => [
+              <stop key={`${i}a`} offset={i / bands.length} stopColor={c} />,
+              <stop key={`${i}b`} offset={(i + 1) / bands.length} stopColor={c} />,
+            ])}
           </linearGradient>
         </defs>
       )}
       <path
         d={PATHS[SHAPE_OF[category]]}
         fill={fill}
-        stroke="rgba(0,0,0,0.35)"
-        strokeWidth="1.5"
+        stroke="rgba(0,0,0,0.3)"
+        strokeWidth="1.25"
         strokeLinejoin="round"
         fillRule="evenodd"
       />

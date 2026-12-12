@@ -8,6 +8,22 @@ Part A defines what to build and why. Part B is the step-by-step plan for Claude
 
 # Part A: Product and technical spec
 
+## Owner decisions since v1 (12 Dec 2026)
+
+These override anything below that disagrees.
+
+- **Images** are stored in Cloudinary's free tier, not R2.
+- **No weather or place lookups.** For an outing the user types where they're going (optional, free text, passed to the LLM as context) and picks the weather with chips: Hot, Warm, Mild, Cool, plus Rainy and Humid toggles. The chips map straight onto the heat bands in 5.3. There are no saved places, no Open-Meteo calls and no `/api/places` routes.
+- **Multi-day outfit plans.** The Outfit screen asks how many days (1-7) and how many outfits per day. An Advanced toggle sets a different number of outfits for each day.
+- **The wardrobe shows no photos.** The wardrobe grid and the item detail show a name built from the tags (for example "Striped navy linen shirt") and a garment icon on a tint of the item's colour. Review cards still show the cropped photo, because that is how the AI's detection is checked.
+- **Exact colours.** People pick a colour from short families: Black, white & grey; Earthy; Pastel; Bright; Dark. Each family has 6-7 shades, such as Beige, Camel, Brick, Turquoise or Maroon. First the user chooses **Plain** (one shade) or **Mixed colours** (2-4 shades, main first). A pick stores exact hexes: `colorHex` for the main shade and `accentHexes` for the rest, and the first accent sets `secondaryColor`. `finalizeItem` sets `color` to the nearest named colour, so outfit matching is unchanged, and the item's name uses the shade's name ("Brick linen shirt"). There is no free colour wheel. AI-tagged items keep named colours until someone edits them.
+- **Forms.** "Add by hand" asks one question per screen (type, kind, colour, pattern, fabric, sleeves or length, occasions, then a summary). Review shows a one-line summary with "Yes, that's right" and "Fix it". "Fix it" opens tappable detail rows, each with its own picker. The wardrobe filters add Dresses.
+- **No laundry toggle.** The owner removed "Put in the wash". The `laundry` status stays in the enums, unused by the UI.
+- **Home** (the Wardrobe tab) opens with a greeting that uses the phone's clock and the person's first name: "Good morning / afternoon / evening, Name", with their profile picture on the right. The picture opens the Profile page (sign out, appearance). There is no other header.
+- **Dark mode.** Profile offers Light / Dark / System, saved per device.
+- **Visual style** follows the owner's references: a light cool canvas, white rounded cards, black pill buttons, black selected chips, a floating black tab bar and large headings in Manrope.
+- **AI preview images** are deferred. The collage is the only preview for now.
+
 ## 1. Product summary
 
 A private, permanent digital wardrobe. Users add clothes by uploading photos (one photo may contain several items; the AI separates and tags each one) or by manual selection. Everything is stored as structured data, so later AI calls never need to re-read an image. For an outing the user picks a place, a time and an occasion, and the app suggests outfits that suit the weather and the occasion, with a one-line reason and a visual preview.
@@ -16,13 +32,13 @@ A private, permanent digital wardrobe. Users add clothes by uploading photos (on
 
 1. The AI reads each image once. Everything afterwards uses stored data.
 2. Code filters and scores. The LLM only chooses from a short pre-built list.
-3. Every field is a chip, swatch or toggle. Typing is only for place search.
+3. Every field is a chip, swatch or toggle. Typing is only for where you're going (optional).
 4. Three taps from opening the app to seeing an outfit.
 5. Mom and Sis must be able to use it alone: big tap targets, plain words, no jargon.
 
 ### MVP scope
 
-- In: Google login, multi-item photo upload with AI split and tagging, review and edit, wardrobe grid with filters, manual add, saved places, weather-aware outfit suggestions, collage preview, optional AI-generated preview image, mark as worn.
+- In: Google login, multi-item photo upload with AI split and tagging, review and edit, wardrobe grid with filters, manual add, weather-aware outfit plans (weather picked by the user), collage preview, optional AI-generated preview image, mark as worn.
 - Out for now: shoes, accessories, shopping assistant, friends and borrowing, native app.
 
 ## 2. Tech stack
@@ -37,7 +53,6 @@ A private, permanent digital wardrobe. Users add clothes by uploading photos (on
 | Image processing | Client: `browser-image-compression`. Server: `sharp` | Shrink before upload, crop items after detection |
 | Vision and text AI | Google Gemini API via `@google/genai`, a Flash-tier model (id in env) | Structured JSON output and bounding boxes, cheap |
 | Image generation | A Gemini image model that accepts reference images (id in env) | Only on demand |
-| Weather | Open-Meteo forecast and geocoding APIs | Free, no key |
 | Client data | TanStack Query | Caching, optimistic edits |
 | Tests | Vitest for logic, one Playwright smoke test | Keep it light |
 | Hosting | Vercel Hobby | Personal, non-commercial use |
@@ -164,7 +179,7 @@ Draft items appear as a swipe-style card stack. Each card shows the cropped imag
 
 Inputs: place, date (today or tomorrow), time slot (morning 9h, afternoon 14h, evening 19h, night 22h), occasion.
 
-**Step 1, weather.** Fetch Open-Meteo hourly `apparent_temperature`, `relative_humidity_2m` and `precipitation_probability` for the slot hour. Cache by place and date for 30 minutes. Derive the heat band:
+**Step 1, weather.** The user picks the band with chips (no lookup; see owner decisions). Band constraints:
 
 | Band | Feels-like | Constraints |
 | --- | --- | --- |
@@ -231,8 +246,6 @@ Ask it to choose 3 distinct outfits and return only JSON: `{ picks: [{ n: number
 | `PATCH /api/items/:id` | Edit fields, confirm draft, change status |
 | `POST /api/items/confirm` | Bulk confirm a list of draft ids |
 | `DELETE /api/items/:id` | Delete item and its images |
-| `GET /api/places/search?q=` | Proxy to Open-Meteo geocoding |
-| `PUT /api/places` | Save the user's place list |
 | `POST /api/outfits/suggest` | Body: placeId, date, timeSlot, occasion, excludeKeys. Returns 3 outfits |
 | `POST /api/outfits/:id/worn` | Mark worn, set `lastWornAt` on items |
 | `POST /api/outfits/:id/preview` | Generate the AI image (capped) |
@@ -327,7 +340,9 @@ Tasks: Add screen (multi-select, compression, concurrency of 3, progress), revie
 
 Acceptance: uploading 10 photos at once ends in a review stack; confirmed items appear in the grid; editing a chip updates warmth and compactLine; deleting removes the images from Cloudinary; works at 390px with one hand.
 
-## Phase 5: Places and weather
+## Phase 5: Places and weather (replaced)
+
+Replaced by the owner decisions above: weather is picked with chips and the place is typed, so this phase merges into Phase 6, which becomes a multi-day outfit planner. The original text is kept for reference.
 
 Tasks: Open-Meteo client with caching, `bands.ts` with unit tests for every band and the humidity and rain rules, place search and save in Settings, default place handling.
 

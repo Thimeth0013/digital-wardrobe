@@ -1,13 +1,14 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useItems } from "@/hooks/use-items";
+import { itemDetail, itemName } from "@/lib/wardrobe/describe";
 import type { Group } from "@/lib/wardrobe/enums";
 import { Chip } from "./chip";
-import { itemName } from "@/lib/wardrobe/describe";
-import { GarmentIcon } from "./garment-icon";
+import { GarmentTile } from "./garment-tile";
 import { ItemSheet } from "./item-sheet";
 
 const FILTERS: Array<{ label: string; group?: Group }> = [
@@ -28,10 +29,15 @@ export function WardrobeGrid() {
   const open = items?.find((i) => i.id === openId) ?? null;
 
   return (
-    <div className="flex flex-col gap-4 pt-2">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Show">
+    <div className="flex flex-col gap-5">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Show">
         {FILTERS.map((f) => (
-          <Chip key={f.label} selected={filter === f.group} onClick={() => setFilter(f.group)} className="shrink-0">
+          <Chip
+            key={f.label}
+            selected={filter === f.group}
+            onClick={() => setFilter(f.group)}
+            className={filter === f.group ? "shrink-0" : "shrink-0 bg-card"}
+          >
             {f.label}
           </Chip>
         ))}
@@ -48,10 +54,14 @@ export function WardrobeGrid() {
       )}
 
       {items && items.length === 0 && (
-        <div className="flex flex-col gap-4 py-10 text-center">
-          <p className="text-lg">Your wardrobe is empty.</p>
-          <Link href="/add" className="text-lg font-semibold underline underline-offset-4">
-            Add your first clothes
+        <div className="flex flex-col items-start gap-4 rounded-[28px] bg-card p-6">
+          <p className="text-xl font-semibold">Nothing in here yet.</p>
+          <p className="text-base text-muted-foreground">Add a few pieces and they&apos;ll show up here.</p>
+          <Link
+            href="/add"
+            className="inline-flex h-14 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground"
+          >
+            Add clothes
           </Link>
         </div>
       )}
@@ -60,17 +70,24 @@ export function WardrobeGrid() {
       )}
 
       {/* Names and icons, not photos: uploaded photos are often messy. */}
-      <ul aria-label="Your clothes" className="grid grid-cols-2 gap-2">
+      <ul aria-label="Your clothes" className="grid grid-cols-2 gap-3">
         {shown.map((item) => (
           <li key={item.id}>
             <button
               type="button"
               onClick={() => setOpenId(item.id)}
-              className={`flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border bg-background p-3 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${item.status === "laundry" ? "opacity-50" : ""}`}
+              className="flex w-full flex-col gap-3 rounded-[28px] bg-card p-2.5 pb-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
-              <GarmentIcon category={item.category} color={item.color} className="size-14" />
-              <span className="text-base leading-snug">{itemName(item)}</span>
-              {item.status === "laundry" && <span className="text-sm text-muted-foreground">In the wash</span>}
+              <GarmentTile item={item} className="aspect-square w-full">
+                <span className="absolute top-2.5 right-2.5 flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </span>
+              </GarmentTile>
+              {/* Fixed text heights (2 lines + 1 line) keep every card the same size. */}
+              <span className="flex flex-col gap-0.5 px-1.5">
+                <span className="line-clamp-2 h-[2lh] text-base leading-snug font-semibold">{itemName(item)}</span>
+                <span className="line-clamp-1 h-[1lh] text-sm leading-snug text-muted-foreground">{itemDetail(item)}</span>
+              </span>
             </button>
           </li>
         ))}

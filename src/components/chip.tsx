@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-/** Toggle chip: the only kind of input the app uses besides place search. 48px tall. */
+/** Pill toggle. Selected is solid black; unselected sits quietly on its surface. 48px tall. */
 export function Chip({
   selected,
   onClick,
@@ -20,8 +20,8 @@ export function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        selected ? "border-foreground bg-foreground text-background" : "border-border bg-background",
+        "inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-base font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-foreground/25",
+        selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground",
         className,
       )}
     >

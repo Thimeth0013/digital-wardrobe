@@ -22,38 +22,59 @@ export function AddScreen() {
   const upload = usePhotoUpload();
 
   return (
-    <div className="flex flex-col gap-8 pt-4">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold">Add clothes</h1>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-[2rem] leading-tight font-semibold">Add clothes</h1>
         <input
           ref={input}
           type="file"
           accept="image/*"
           multiple
           className="sr-only"
+          tabIndex={-1}
           onChange={(e) => {
             if (e.target.files?.length) upload.addFiles(e.target.files);
             e.target.value = "";
           }}
         />
-        <Button size="xl" className="h-20 text-lg" onClick={() => input.current?.click()}>
-          <Camera aria-hidden /> Choose photos
-        </Button>
-        <Button size="xl" variant="outline" className="h-16 text-lg" onClick={() => setManual(true)}>
-          <PenLine aria-hidden /> Add by hand
-        </Button>
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          className="flex min-h-40 flex-col justify-between rounded-[28px] bg-primary p-5 text-left text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+        >
+          <span className="flex size-12 items-center justify-center rounded-full bg-primary-foreground text-primary">
+            <Camera className="size-5" aria-hidden />
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-xl font-semibold">Choose photos</span>
+            <span className="text-base text-primary-foreground/70">One photo can hold several pieces. The AI finds each one.</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setManual(true)}
+          className="flex min-h-28 items-center gap-4 rounded-[28px] bg-card p-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary">
+            <PenLine className="size-5" aria-hidden />
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-xl font-semibold">Add by hand</span>
+            <span className="text-base text-muted-foreground">Answer a few quick questions.</span>
+          </span>
+        </button>
       </div>
 
       {upload.entries.length > 0 && (
         <section aria-label="Uploads" className="flex flex-col gap-2">
           <ul className="flex flex-col gap-2">
             {upload.entries.map((e) => (
-              <li key={e.id} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border px-4 py-2">
+              <li key={e.id} className="flex min-h-16 items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-muted-foreground">{e.file.name}</span>
-                  <span className="block text-base">
+                  <span className="block text-base font-medium">
                     {e.status === "done"
-                      ? `Found ${e.found} ${e.found === 1 ? "item" : "items"}`
+                      ? `Found ${e.found} ${e.found === 1 ? "piece" : "pieces"}`
                       : (e.message ?? STATUS_TEXT[e.status])}
                   </span>
                 </span>

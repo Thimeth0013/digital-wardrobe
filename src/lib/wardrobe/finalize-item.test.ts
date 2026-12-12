@@ -124,3 +124,20 @@ describe("finalizeItem derived and cleaned fields", () => {
     expect(out.compactLine).not.toBe("old");
   });
 });
+
+describe("finalizeItem exact colours", () => {
+  it("derives the named colour from colorHex and keeps the exact value", () => {
+    const out = finalizeItem(base({ color: "white", colorHex: "#000080" }));
+    expect(out.color).toBe("navy");
+    expect(out.colorHex).toBe("#000080");
+    expect(out.compactLine).toContain("/navy/");
+  });
+});
+
+describe("finalizeItem mixed colours", () => {
+  it("derives the secondary colour from the first extra exact colour", () => {
+    const out = finalizeItem(base({ category: "shirt", colorHex: "#1e2a4a", accentHexes: ["#ffffff", "#d62828"], sleeve: "long" }));
+    expect(out).toMatchObject({ color: "navy", secondaryColor: "white", accentHexes: ["#ffffff", "#d62828"] });
+    expect(out.compactLine).toBe("T:shirt/navy+white/plain/cotton/long/b4");
+  });
+});

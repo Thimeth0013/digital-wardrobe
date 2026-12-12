@@ -1,46 +1,109 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirmItems, useDeleteItem, useItems, useUpdateItem } from "@/hooks/use-items";
 import type { ItemDto } from "@/lib/api/client";
-import type { ItemAttributes } from "@/lib/wardrobe/schemas";
-import { ItemFields } from "./item-fields";
+import { itemDetail, itemName } from "@/lib/wardrobe/describe";
+import { ItemEditor, type Field } from "./item-fields";
 import { ItemImage } from "./item-image";
 
-/** Fields to check on a draft: everything when the AI wasn't sure, and fabric when it said "Not sure". */
-function fieldsToCheck(item: ItemDto): (keyof ItemAttributes)[] {
-  const fields: (keyof ItemAttributes)[] = [];
-  if (item.ai?.confidence === "low") fields.push("category", "color", "pattern");
+/** Rows to flag: everything when the AI wasn't sure, and fabric when it said "Not sure". */
+function fieldsToCheck(item: ItemDto): Field[] {
+  const fields: Field[] = [];
+  if (item.ai?.confidence === "low") fields.push("type", "color", "pattern");
   if (item.ai?.confidence !== "high" || item.fabric === "unknown") fields.push("fabric");
   return fields;
 }
 
 /**
- * Drafts from photos, one card at a time in photo order (spec 5.2). Drafts live in the database,
- * so a refresh never loses them. Every chip edit saves immediately.
+ * New pieces from photos, one card at a time in photo order (spec 5.2). The card says what
+ * the AI saw in one line; "Fix it" opens the details as rows. Drafts live in the database,
+ * so a refresh never loses them.
  */
 export function ReviewStack() {
   const { data } = useItems(["draft"]);
   const update = useUpdateItem();
   const remove = useDeleteItem();
   const confirmAll = useConfirmItems();
+  const [fixing, setFixing] = useState<string | null>(null);
 
-  // The API returns newest first; review oldest photo first, garments top to bottom.
+  // The API returns newest first; review the oldest photo first, garments top to bottom.
   const drafts = [...(data ?? [])].reverse();
   if (drafts.length === 0) return null;
 
   const item = drafts[0];
+  const isFixing = fixing === item.id;
   const sure = drafts.filter((d) => d.ai?.confidence === "high" && d.fabric !== "unknown");
   const check = fieldsToCheck(item);
   const error = update.error ?? remove.error ?? confirmAll.error;
+  const confirm = () => update.mutate({ id: item.id, patch: { status: "active" } }, { onSuccess: () => setFixing(null) });
 
   return (
-    <section aria-label="Check your new clothes" className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold">Check your new clothes</h2>
-        <span className="text-muted-foreground">{drafts.length} left</span>
+    <section aria-label="Check new pieces" className="flex flex-col gap-4">
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="text-2xl leading-tight font-semibold">Is this right?</h2>
+        <span className="pb-0.5 text-base text-muted-foreground">{drafts.length} to check</span>
       </div>
+
+      <article className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-4">
+        <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-secondary">
+          <ItemImage item={item} size="full" />
+        </div>
+        <div className="flex flex-col gap-1 px-1.5">
+          <p className="text-xl leading-snug font-semibold">{itemName(item)}</p>
+          <p className="text-base text-muted-foreground">{itemDetail(item)}</p>
+          {item.ai?.confidence === "low" && (
+            <p className="mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-base text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
+              The AI wasn&apos;t sure about this one. Have a look before adding it.
+            </p>
+          )}
+        </div>
+
+        {!isFixing ? (
+          <div className="flex flex-col gap-2 px-1.5">
+            <Button size="xl" disabled={update.isPending} onClick={confirm}>
+              Yes, that&apos;s right
+            </Button>
+            <Button size="xl" variant="outline" onClick={() => setFixing(item.id)}>
+              Fix it
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 px-1.5">
+            <ItemEditor
+              key={item.id}
+              values={item}
+              highlight={check}
+              onChange={(patch) => update.mutate({ id: item.id, patch })}
+            />
+            {item.sourceBox && (
+              <Button
+                size="xl"
+                variant="outline"
+                disabled={update.isPending}
+                onClick={() => update.mutate({ id: item.id, patch: { useWholePhoto: true } })}
+              >
+                The picture is cut wrong
+              </Button>
+            )}
+            <Button size="xl" disabled={update.isPending} onClick={confirm}>
+              Add to wardrobe
+            </Button>
+          </div>
+        )}
+
+        <Button
+          size="xl"
+          variant="ghost"
+          className="text-destructive"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate(item.id)}
+        >
+          This isn&apos;t clothing
+        </Button>
+        {error && <p role="alert" className="px-1.5 text-destructive">{error.message}</p>}
+      </article>
 
       {sure.length > 1 && (
         <Button
@@ -52,47 +115,6 @@ export function ReviewStack() {
           Add all {sure.length} the AI is sure about
         </Button>
       )}
-
-      <article
-        className={`flex flex-col gap-5 rounded-2xl border p-4 ${item.ai?.confidence === "low" ? "border-amber-500" : ""}`}
-      >
-        <div className="aspect-square w-full overflow-hidden rounded-xl bg-muted">
-          <ItemImage item={item} size="full" />
-        </div>
-        {item.ai?.confidence === "low" && (
-          <p className="rounded-xl bg-amber-100 p-3 text-base dark:bg-amber-950">
-            The AI wasn&apos;t sure about this one. Please check it.
-          </p>
-        )}
-
-        <Button
-          size="xl"
-          className="w-full"
-          disabled={update.isPending}
-          onClick={() => update.mutate({ id: item.id, patch: { status: "active" } })}
-        >
-          <Check aria-hidden /> Looks right, add it
-        </Button>
-
-        <ItemFields key={item.id} values={item} highlight={check} onChange={(patch) => update.mutate({ id: item.id, patch })} />
-
-        <div className="flex flex-col gap-3">
-          {item.sourceBox && (
-            <Button
-              size="xl"
-              variant="outline"
-              disabled={update.isPending}
-              onClick={() => update.mutate({ id: item.id, patch: { useWholePhoto: true } })}
-            >
-              Picture is cut wrong: use whole photo
-            </Button>
-          )}
-          <Button size="xl" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>
-            Not clothes, remove
-          </Button>
-        </div>
-        {error && <p role="alert" className="text-destructive">{error.message}</p>}
-      </article>
     </section>
   );
 }
