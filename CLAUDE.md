@@ -8,13 +8,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The app is a private, mobile-first digital wardrobe for one family, used unaided by non-technical relatives. Gemini reads each photo once; everything afterwards runs on stored structured data.
 
+## Next.js version
+
+@AGENTS.md
+
+This is Next.js 16 with Cache Components on (`next.config.ts`). Route handlers take no `runtime` or `dynamic` exports; Node is the only runtime. A GET handler that touches the DB or other uncached I/O calls `await connection()` first so it never prerenders at build. Long AI routes set `export const maxDuration = 60`. The spec predates this and still mentions `runtime = 'nodejs'`; follow this section instead.
+
 ## Commands
 
-Next.js (App Router) + Vitest. Scripts arrive with Phase 0; `package.json` is authoritative.
-
-- `npm run dev`, `npm run build`, `npm run lint`
-- `npm test`: Vitest unit tests
+- `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
+- `npm test`: Vitest unit tests (`src/**/*.test.ts`)
 - `npx vitest run <file>`: one test file; add `-t "<test name>"` for a single test
+- `GET /api/health` pings MongoDB (needs `MONGODB_URI` in `.env.local`)
 
 ## Ground rules
 
@@ -35,17 +40,16 @@ Every route handler starts with `const userId = await requireUserId()` and passe
 
 Two server flows carry the app:
 
-- **Upload**, `POST /api/photos` (spec 5.1). The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in R2, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list.
+- **Upload**, `POST /api/photos` (spec 5.1). The client compresses (max 1600px JPEG, HEIC converted, under about 4 MB, one photo per request, 3 in parallel). The server stores the original in Cloudinary, makes one Gemini structured-output call that returns every garment with a `box_2d`, validates with zod, drops boxes under 2% of the image, and re-sorts by box centre. It then runs `sharp(buffer).rotate()` before cropping with 4% padding, uploads an 800px webp plus a 300px thumb, runs `finalizeItem`, and inserts the items as `status: draft`. Review flips drafts to `active`. On failure it retries once after 2 s, then returns an empty list.
 - **Suggest**, `POST /api/outfits/suggest` (spec 5.3). The server gets Open-Meteo weather for the slot hour and derives a heat band (`src/lib/weather/bands.ts`). Pure code in `src/lib/outfits/` filters, pre-scores, combines and scores, keeping about 12 candidates. Gemini gets those as compact lines with request-local numbers (`#3 T:shirt/white/... + B:...`) and returns 3 picks with reasons of 15 words or fewer. When Gemini fails, the top 3 by score are returned with templated reasons, so suggestions keep working with no Gemini key.
 
 ## Gotchas
 
 - Gemini `box_2d` is `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Swapping the axes is the most likely crop bug, so keep it under test.
-- Routes that use `sharp` or Gemini declare `export const runtime = 'nodejs'` and `maxDuration = 60`.
 - Model ids come from `GEMINI_TEXT_MODEL` and `GEMINI_IMAGE_MODEL`. Check current model ids, SDK APIs and library versions against live docs before pinning.
-- Images live in R2 under `u/{userId}/{uuid}.webp` (public-read bucket), never in MongoDB. Logs carry no image bytes.
+- Images live in Cloudinary (free tier) under public id `u/{userId}/{uuid}`, never in MongoDB. `sharp` does all cropping and resizing before upload, so Cloudinary transformation credits stay unspent. Delivery URLs are public. Logs carry no image bytes.
 - Daily caps per user, in the `usage` collection: 100 photos, 100 suggestions, 5 AI preview images. A generated preview is saved once to `previewImageUrl` and reused.
 - Auth.js v5 with an explicit JWT session strategy. `ALLOWED_EMAILS` is checked in the `signIn` callback. Middleware leaves only `/login` and `/api/auth/*` public.
 - API errors use the shape `{ error: { code, message } }`, with messages in plain words.
 - UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
-- Environment variables are listed in spec section 10, and `.env.example` mirrors them.
+- Environment variables are listed in spec section 10. `.env.example` is the committed template with blank values; real values go only in `.env.local`. `MONGODB_URI` must name the database in its path (`/wardrobe`), because `getDb()` uses the URI's database.

@@ -33,7 +33,7 @@ A private, permanent digital wardrobe. Users add clothes by uploading photos (on
 | UI | Tailwind CSS + shadcn/ui | Accessible Sheet, ToggleGroup, Dialog components, minimal look |
 | Auth | Auth.js (next-auth v5), Google provider, MongoDB adapter | Google login with almost no code |
 | Database | MongoDB Atlas (free M0), official `mongodb` driver, zod for validation | Simple documents, flexible for later features |
-| Image storage | Cloudflare R2 via `@aws-sdk/client-s3` (alternative: Vercel Blob) | Cheap, no egress fees. Never store images in MongoDB |
+| Image storage | Cloudinary (free tier) via the `cloudinary` Node SDK | Free for the MVP, CDN delivery. Never store images in MongoDB |
 | Image processing | Client: `browser-image-compression`. Server: `sharp` | Shrink before upload, crop items after detection |
 | Vision and text AI | Google Gemini API via `@google/genai`, a Flash-tier model (id in env) | Structured JSON output and bounding boxes, cheap |
 | Image generation | A Gemini image model that accepts reference images (id in env) | Only on demand |
@@ -46,7 +46,7 @@ AI routes must use the Node runtime (`export const runtime = 'nodejs'`) because 
 
 ## 3. Architecture
 
-Upload flow: browser compresses the photo, then `POST /api/photos`. The server stores the original in R2, calls Gemini once to detect and tag every garment with a bounding box, crops each garment with `sharp`, stores the crops, and saves items with `status: draft`. The review screen confirms or edits them and they become `active`.
+Upload flow: browser compresses the photo, then `POST /api/photos`. The server stores the original in Cloudinary, calls Gemini once to detect and tag every garment with a bounding box, crops each garment with `sharp`, stores the crops, and saves items with `status: draft`. The review screen confirms or edits them and they become `active`.
 
 Suggest flow: `POST /api/outfits/suggest`. The server fetches weather, filters and scores outfit combinations in code, sends about a dozen compact candidates to Gemini, and returns the three it picks with one-line reasons. If Gemini fails, the top three by score are returned with templated reasons.
 
@@ -150,7 +150,7 @@ Server steps after the call:
 1. Validate with zod. Drop items with an invalid box or a box smaller than 2 percent of the image.
 2. Re-sort by box centre (top to bottom, then left to right). Do not trust the model's order.
 3. Call `sharp(buffer).rotate()` first to respect EXIF, then crop with 4 percent padding, clamped to the image. Output a 800px webp and a 300px thumbnail.
-4. Upload to R2, run `finalizeItem`, insert as `draft`, return the drafts.
+4. Upload to Cloudinary, run `finalizeItem`, insert as `draft`, return the drafts.
 
 Failure handling: retry once after 2 seconds. If zero items are detected, or the call fails, return an empty list and the UI offers 'Add manually' and 'Try again'. If a single box is invalid, use the full photo for that item.
 
@@ -209,7 +209,7 @@ Ask it to choose 3 distinct outfits and return only JSON: `{ picks: [{ n: number
 ### 5.4 Preview
 
 - **Collage (default, free):** a client component that stacks the cropped item images in order (outer, top, bottom) on a clean background. Always accurate.
-- **AI image (on demand):** `POST /api/outfits/:id/preview` sends the 2-4 cropped item images to the image model with this instruction: 'Create a clean, realistic full-length fashion image of one person wearing exactly these garments. Do not change their colors, patterns or shapes, and do not add other clothing items.' Save the result to R2 as `previewImageUrl` and never regenerate silently. Cap at 5 generations per user per day.
+- **AI image (on demand):** `POST /api/outfits/:id/preview` sends the 2-4 cropped item images to the image model with this instruction: 'Create a clean, realistic full-length fashion image of one person wearing exactly these garments. Do not change their colors, patterns or shapes, and do not add other clothing items.' Save the result to Cloudinary as `previewImageUrl` and never regenerate silently. Cap at 5 generations per user per day.
 
 ## 6. Auth and security
 
@@ -217,7 +217,7 @@ Ask it to choose 3 distinct outfits and return only JSON: `{ picks: [{ n: number
 - `ALLOWED_EMAILS` (comma separated) is checked in the `signIn` callback. Empty means anyone can sign in. For a personal project, keep it set to family only, which also caps your AI cost.
 - Middleware protects everything except `/login` and `/api/auth/*`.
 - Every route handler starts with `const userId = await requireUserId()`. Every database function takes `userId` as a required argument.
-- R2 keys look like `u/{userId}/{uuid}.webp`. They are unguessable, but the bucket is public-read, so move to signed URLs before inviting more people.
+- Cloudinary public ids look like `u/{userId}/{uuid}`. They are unguessable, but delivery URLs are public, so move to signed (authenticated) delivery before inviting more people. Crops and resizes are done with `sharp` before upload, so Cloudinary transformation credits are not spent.
 - The Gemini key stays on the server. Never log image bytes.
 - Daily caps in the `usage` collection: 100 photos, 100 suggestions, 5 image generations per user.
 
@@ -278,7 +278,7 @@ scripts/
 
 ## 10. Environment variables
 
-`MONGODB_URI`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`.
+`MONGODB_URI`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 
 Google OAuth setup: create an OAuth client in Google Cloud Console, add `http://localhost:3000/api/auth/callback/google` and the production URL equivalent as redirect URIs.
 
@@ -294,7 +294,7 @@ Google OAuth setup: create an OAuth client in Google Cloud Console, add `http://
 - Outfit generation and scoring are pure functions with unit tests. The LLM only picks from pre-built candidates.
 - Do not add shoes, accessories, friends or shopping features. Do not add dependencies beyond section 2 without a clear reason.
 - Check layouts at 390px width. Use shadcn/ui components and chips; avoid free-text inputs.
-- If credentials for R2, Gemini, Google or MongoDB are missing, stop and ask rather than mocking silently. Mocks are fine for tests only.
+- If credentials for Cloudinary, Gemini, Google or MongoDB are missing, stop and ask rather than mocking silently. Mocks are fine for tests only.
 - Ask the human before changing the data model or the enums.
 
 ## Phase 0: Scaffold
@@ -311,9 +311,9 @@ Acceptance: unauthenticated users are redirected to `/login`; an allowed Google 
 
 ## Phase 2: Enums, schemas and storage
 
-Tasks: implement `enums.ts`, `fabrics.ts`, `schemas.ts` and `finalizeItem` with unit tests covering every fabric, sleeve and length combination. Implement R2 storage helpers (`putImage`, `deleteImage`), `crop.ts` (box math plus `sharp` crop with padding and EXIF rotation), and `client-compress.ts` (resize to 1600px, JPEG, HEIC conversion). Implement the items repository with indexes.
+Tasks: implement `enums.ts`, `fabrics.ts`, `schemas.ts` and `finalizeItem` with unit tests covering every fabric, sleeve and length combination. Implement Cloudinary storage helpers (`putImage`, `deleteImage`), `crop.ts` (box math plus `sharp` crop with padding and EXIF rotation), and `client-compress.ts` (resize to 1600px, JPEG, HEIC conversion). Implement the items repository with indexes.
 
-Acceptance: unit tests pass; a test script uploads an image to R2 and the public URL loads; crop math tests cover edge-clamped boxes.
+Acceptance: unit tests pass; a test script uploads an image to Cloudinary and the delivery URL loads; crop math tests cover edge-clamped boxes.
 
 ## Phase 3: AI tagging
 
@@ -325,7 +325,7 @@ Acceptance: a photo with three garments returns three cropped drafts in top-to-b
 
 Tasks: Add screen (multi-select, compression, concurrency of 3, progress), review card stack with confirm, edit, remove and 'Use whole photo', 'Confirm all high-confidence', manual add flow, wardrobe grid with filter chips, edit sheet, laundry and delete actions, and the items API routes.
 
-Acceptance: uploading 10 photos at once ends in a review stack; confirmed items appear in the grid; editing a chip updates warmth and compactLine; deleting removes the images from R2; works at 390px with one hand.
+Acceptance: uploading 10 photos at once ends in a review stack; confirmed items appear in the grid; editing a chip updates warmth and compactLine; deleting removes the images from Cloudinary; works at 390px with one hand.
 
 ## Phase 5: Places and weather
 
@@ -370,5 +370,5 @@ Targets before moving past Phase 3: item detection recall 90 percent or more; ca
 - Gemini bounding boxes use `[ymin, xmin, ymax, xmax]` on a 0-1000 scale. Mixing up the axis order is the most likely cropping bug, so cover it with a test.
 - iPhone HEIC files and large camera photos break uploads unless handled on the client.
 - Vercel function body and time limits: keep client-compressed uploads under about 4 MB and process one photo per request.
-- Photos may include people. Keep the bucket keys unguessable, and move to signed URLs before inviting anyone outside the family.
+- Photos may include people. Keep the Cloudinary public ids unguessable, and move to signed URLs before inviting anyone outside the family.
 - Model ids, pricing and free-tier limits change often. Check them before building and keep model ids in env vars.
