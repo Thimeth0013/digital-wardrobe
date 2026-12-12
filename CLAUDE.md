@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Source of truth
 
-`Digital Wardrobe Spec and Claude Code Implementation Guide.md` (the spec) defines the product, data model, AI pipeline, API routes, UI and a phased build plan (Phase 0 to 8). Part A (spec) wins over Part B (plan) when they conflict. Read the relevant spec section before starting a phase or touching the data model, outfit engine or AI pipeline; each phase lists acceptance checks that define done. `git log` shows which phases have landed.
+`Digital Wardrobe Spec and Claude Code Implementation Guide.md` (the spec) defines the product, data model, AI pipeline, API routes, UI and a phased build plan (Phase 0 to 8). Part A (spec) wins over Part B (plan) when they conflict, and the "Owner decisions since v1" section at the top of Part A wins over the rest of the spec. Read the relevant spec section before starting a phase or touching the data model, outfit engine or AI pipeline; each phase lists acceptance checks that define done. `git log` shows which phases have landed.
 
 The app is a private, mobile-first digital wardrobe for one family, used unaided by non-technical relatives. Gemini reads each photo once; everything afterwards runs on stored structured data.
 
@@ -63,10 +63,13 @@ Two server flows carry the app:
 - `@auth/mongodb-adapter` declares a `mongodb@^6` peer, but v6 carries critical advisories, so `package.json` `overrides` makes the adapter share the app's `mongodb@7`. Keep the override until the adapter supports v7.
 - Pages that read the session (`auth()`) or the URL must do it inside `<Suspense>`, as Cache Components requires.
 - Buttons for primary actions use `size="xl"` (56px), a size added to the shadcn Button for the tap-target rule.
-- UI state: TanStack Query hooks in `src/hooks/use-items.ts` share the `["items", statuses]` cache. Edits are optimistic and every mutation invalidates `["items"]`. `ItemFields` (`src/components/item-fields.tsx`) is the one chip editor, used by the review card, the edit sheet and manual add. Type is picked group first, then sub-type; key it by item id so a picked group doesn't leak between items.
+- Visual system: tokens live in `src/app/globals.css`: canvas `#edede9`, white `card`, `secondary` for inset tiles and unselected chips, and pure black for primary pills. The font is Manrope. Large surfaces use radius 28px (cards and sheets), with 20px for inner tiles. The item's own colour, as a tint behind its `GarmentTile`, is the only colourful element. Keep everything else monochrome.
+- Item display: the wardrobe never shows uploaded photos. Use `GarmentTile`/`GarmentIcon` with `itemName()` and `itemDetail()` (`src/lib/wardrobe/describe.ts`). Only review cards show the crop (`ItemImage`).
+- Exact colours: `colorHex` is optional. When it is set, `finalizeItem` derives `color` via `nearestColor()` (`src/lib/wardrobe/colors.ts`, CIELAB distance plus reference shades). Picking a named colour sends `colorHex: null`.
+- UI state: TanStack Query hooks in `src/hooks/use-items.ts` share the `["items", statuses]` cache. Edits are optimistic and every mutation invalidates `["items"]`. `src/components/item-fields.tsx` holds the editors. `ItemEditor` shows tappable detail rows, each opening one `FieldPicker`, and is used by the review card ("Fix it"), the wardrobe sheet and the add summary. `TypePicker`/`KindTiles` handle group first, then kind. `ColourPicker` has swatches plus the colour wheel. "Add by hand" (`manual-add-sheet.tsx`) shows one question per screen and auto-advances. Key editors by item id so local state doesn't leak between items.
 - Wardrobe filter chips are All, Tops, Bottoms, Outer, Dresses (`onepiece`) and Other.
 - "Use whole photo" is `PATCH /api/items/:id { useWholePhoto: true }`. It re-crops from `sourcePhotoUrl` and drops `sourceBox`. Deleting an item removes its crops; the shared source photo goes only with the last item that uses it.
-- Next 16 keeps visited pages mounted but hidden, so browser tests must target visible, named elements (the grid is `list` "Your clothes"; the tab bar is also a `ul.grid`). The styling is a functional placeholder; design work is planned after the MVP.
+- Next 16 keeps visited pages mounted but hidden, so browser tests must target visible, named elements (the grid is `list` "Your clothes"; the tab bar is also a `ul.grid`).
 - API errors use the shape `{ error: { code, message } }`, with messages in plain words.
 - UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
 - Environment variables are listed in spec section 10. `.env.example` is the committed template with blank values; real values go only in `.env.local`. `MONGODB_URI` must name the database in its path (`/wardrobe`), because `getDb()` uses the URI's database.

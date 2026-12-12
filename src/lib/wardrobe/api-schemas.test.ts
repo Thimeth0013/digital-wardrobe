@@ -41,3 +41,12 @@ describe("confirmItemsSchema", () => {
     expect(confirmItemsSchema.safeParse({ ids: ["a"] }).success).toBe(true);
   });
 });
+
+describe("itemPatchSchema colorHex", () => {
+  it("accepts a hex or null, rejects anything else", () => {
+    expect(itemPatchSchema.safeParse({ colorHex: "#1a2B3c" }).success).toBe(true);
+    expect(itemPatchSchema.safeParse({ colorHex: null }).success).toBe(true);
+    expect(itemPatchSchema.safeParse({ colorHex: "navy" }).success).toBe(false);
+    expect(itemPatchSchema.safeParse({ colorHex: "#fff" }).success).toBe(false);
+  });
+});

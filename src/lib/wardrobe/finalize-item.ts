@@ -1,4 +1,5 @@
 import { groupOf, LENGTH_GROUPS, SLEEVE_GROUPS, type Group, type Length, type Sleeve } from "./enums";
+import { nearestColor } from "./colors";
 import { FABRIC_PROPS } from "./fabrics";
 import type { DerivedFields, ItemAttributes } from "./schemas";
 
@@ -11,11 +12,13 @@ const GROUP_CODE: Record<Group, string> = { top: "T", bottom: "B", outer: "O", o
 const clamp = (n: number) => Math.min(5, Math.max(1, n));
 
 /**
- * The only place warmth, breathability, compactLine and group are computed (spec section 4).
+ * The only place warmth, breathability, compactLine and group are computed (spec section 4),
+ * and where an exact colour (`colorHex`) sets the named `color` that outfit matching uses.
  * Run on every create and update. Also drops fields that don't apply:
  * sleeve outside top/outer/onepiece, length outside bottom/onepiece, a secondary colour equal to the main one.
  */
-export function finalizeItem<T extends ItemAttributes>(item: T): Omit<T, keyof DerivedFields> & DerivedFields {
+export function finalizeItem<T extends ItemAttributes>(input: T): Omit<T, keyof DerivedFields> & DerivedFields {
+  const item = input.colorHex ? { ...input, color: nearestColor(input.colorHex) } : input;
   const group = groupOf(item.category);
   const sleeve = SLEEVE_GROUPS.includes(group) ? item.sleeve : undefined;
   const length = LENGTH_GROUPS.includes(group) ? item.length : undefined;

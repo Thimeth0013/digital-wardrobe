@@ -124,3 +124,12 @@ describe("finalizeItem derived and cleaned fields", () => {
     expect(out.compactLine).not.toBe("old");
   });
 });
+
+describe("finalizeItem exact colours", () => {
+  it("derives the named colour from colorHex and keeps the exact value", () => {
+    const out = finalizeItem(base({ color: "white", colorHex: "#000080" }));
+    expect(out.color).toBe("navy");
+    expect(out.colorHex).toBe("#000080");
+    expect(out.compactLine).toContain("/navy/");
+  });
+});

@@ -18,7 +18,7 @@ export function LoginForm() {
     <form action={signInWithGoogle} className="flex w-full flex-col gap-4">
       <input type="hidden" name="callbackUrl" value={params.get("callbackUrl") ?? ""} />
       {error && (
-        <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-base text-destructive">
+        <p role="alert" className="rounded-[20px] bg-card p-4 text-base">
           {ERROR_MESSAGES[error] ?? FALLBACK_ERROR}
         </p>
       )}

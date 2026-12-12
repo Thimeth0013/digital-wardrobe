@@ -1,4 +1,4 @@
-import { LABELS, type Category, type Color, type Fabric, type Pattern } from "./enums";
+import { LABELS, type Category, type Color, type Fabric, type Length, type Occasion, type Pattern, type Sleeve } from "./enums";
 
 /** Plain-word item names built from the tags, e.g. "Striped navy linen shirt". */
 
@@ -21,4 +21,14 @@ export function itemName(item: { category: Category; color: Color; pattern: Patt
   ].filter(Boolean);
   const name = words.join(" ");
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** Second line under a name: cut and what it's good for, e.g. "Short sleeves, for casual and work". */
+export function itemDetail(item: { sleeve?: Sleeve; length?: Length; occasions: Occasion[] }): string {
+  const cut = item.sleeve ? LABELS.sleeve[item.sleeve] : item.length ? LABELS.length[item.length] : undefined;
+  const occasions = item.occasions.map((o) => LABELS.occasion[o].toLowerCase());
+  const forText = occasions.length > 1 ? `${occasions.slice(0, -1).join(", ")} and ${occasions.at(-1)}` : occasions[0];
+  const parts = [cut, forText && `for ${forText}`].filter(Boolean) as string[];
+  const text = parts.join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

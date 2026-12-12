@@ -3,7 +3,7 @@ import { COLOR_HEX, type Category, type Color } from "@/lib/wardrobe/enums";
 
 /**
  * Simple garment silhouettes on a 64x64 grid, filled with the item's colour.
- * One shape per family; placeholder art until the design pass after the MVP.
+ * One shape per family; placeholder art until a proper illustration pass.
  */
 type Shape = "tshirt" | "tank" | "shirt" | "sweater" | "jacket" | "trousers" | "shorts" | "skirt" | "dress" | "jumpsuit" | "wrap";
 
@@ -50,12 +50,24 @@ const PATHS: Record<Shape, string> = {
 
 const MULTI = ["#dc2626", "#facc15", "#16a34a", "#2563eb", "#7e22ce"];
 
-export function GarmentIcon({ category, color, className }: { category: Category; color: Color; className?: string }) {
+/** `hex` (an exact colour) wins over the named `color`. */
+export function GarmentIcon({
+  category,
+  color,
+  hex,
+  className,
+}: {
+  category: Category;
+  color: Color;
+  hex?: string;
+  className?: string;
+}) {
   const gradientId = useId();
-  const fill = color === "multi" ? `url(#${gradientId})` : COLOR_HEX[color];
+  const multi = !hex && color === "multi";
+  const fill = multi ? `url(#${gradientId})` : (hex ?? COLOR_HEX[color]);
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
-      {color === "multi" && (
+      {multi && (
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
             {MULTI.map((c, i) => (
@@ -67,8 +79,8 @@ export function GarmentIcon({ category, color, className }: { category: Category
       <path
         d={PATHS[SHAPE_OF[category]]}
         fill={fill}
-        stroke="rgba(0,0,0,0.35)"
-        strokeWidth="1.5"
+        stroke="rgba(0,0,0,0.3)"
+        strokeWidth="1.25"
         strokeLinejoin="round"
         fillRule="evenodd"
       />

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HEX_PATTERN } from "./colors";
 import {
   CATEGORIES,
   COLORS,
@@ -35,6 +36,8 @@ export type Box = z.infer<typeof boxSchema>;
 export const itemAttributesSchema = z.object({
   category: categorySchema,
   color: colorSchema,
+  /** Exact colour from the colour wheel. When set, `color` is derived from it (nearest named colour). */
+  colorHex: z.string().regex(HEX_PATTERN).optional(),
   secondaryColor: colorSchema.optional(),
   pattern: patternSchema,
   fabric: fabricSchema,

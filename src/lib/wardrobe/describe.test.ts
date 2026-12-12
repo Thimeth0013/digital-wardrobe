@@ -19,3 +19,14 @@ describe("itemName", () => {
     expect(itemName({ category: "saree", color: "green", pattern: "other", fabric: "blend" })).toBe("Green saree");
   });
 });
+
+describe("itemDetail", () => {
+  it("describes the cut and occasions in plain words", async () => {
+    const { itemDetail } = await import("./describe");
+    expect(itemDetail({ sleeve: "short", occasions: ["casual", "work", "party"] })).toBe(
+      "Short sleeves, for casual, work and party",
+    );
+    expect(itemDetail({ length: "full", occasions: ["formal"] })).toBe("Full length, for formal");
+    expect(itemDetail({ occasions: ["festive"] })).toBe("For festive");
+  });
+});
