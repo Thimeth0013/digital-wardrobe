@@ -311,7 +311,7 @@ export function ColourPicker({ values, onChange }: { values: Values; onChange: O
               mode === m ? "bg-primary text-primary-foreground" : "text-foreground",
             )}
           >
-            {m === "plain" ? "Plain" : "Mixed colours"}
+            {m === "plain" ? "Plain" : "Mixed"}
           </button>
         ))}
       </div>
