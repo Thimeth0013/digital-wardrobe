@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "next typegen && tsc --noEmit",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "eval:tagging": "tsx --conditions=react-server scripts/eval-tagging.ts"
+    "eval:tagging": "tsx --conditions=react-server scripts/eval-tagging.ts",
+    "eval:export": "tsx --conditions=react-server scripts/export-eval-truth.ts"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.3",

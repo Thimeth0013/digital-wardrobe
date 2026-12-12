@@ -80,7 +80,8 @@ export async function listItems(userId: string, filters: ItemFilters = {}): Prom
   if (filters.category) query.category = filters.category;
   if (filters.color) query.color = filters.color;
   if (filters.occasion) query.occasions = filters.occasion;
-  const docs = await (await collection()).find(query).sort({ createdAt: -1 }).toArray();
+  // _id breaks ties between items cut from the same photo (same createdAt), keeping photo order.
+  const docs = await (await collection()).find(query).sort({ createdAt: -1, _id: -1 }).toArray();
   return docs.map(toItem);
 }
 
@@ -152,5 +153,29 @@ export async function deleteItem(userId: string, id: string): Promise<WardrobeIt
   const _id = toObjectId(id);
   if (!_id) return null;
   const doc = await (await collection()).findOneAndDelete({ _id, userId });
+  return doc ? toItem(doc) : null;
+}
+
+/** How many of the user's items still use this source photo (so we know when it can be deleted). */
+export async function countItemsWithSourcePhoto(userId: string, sourcePhotoUrl: string): Promise<number> {
+  return (await collection()).countDocuments({ userId, sourcePhotoUrl });
+}
+
+/** Swap an item's stored images, e.g. after "Use whole photo". `sourceBox: null` removes the box. */
+export async function setItemImages(
+  userId: string,
+  id: string,
+  images: { imageUrl: string; thumbUrl: string; sourceBox: null },
+): Promise<WardrobeItem | null> {
+  const _id = toObjectId(id);
+  if (!_id) return null;
+  const doc = await (await collection()).findOneAndUpdate(
+    { _id, userId },
+    {
+      $set: { imageUrl: images.imageUrl, thumbUrl: images.thumbUrl, updatedAt: new Date() },
+      $unset: { sourceBox: "" },
+    },
+    { returnDocument: "after" },
+  );
   return doc ? toItem(doc) : null;
 }
