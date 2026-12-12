@@ -4,6 +4,7 @@ import type { Candidate, DaySettings } from "./types";
 
 export function weatherWords(day: Pick<DaySettings, "weather">): string {
   const w = day.weather;
+  // Rainy/humid are no longer offered in the UI; old plans may still carry them.
   return [w.band, w.humid && "humid", w.rainy && "rain likely"].filter(Boolean).join(", ");
 }
 
@@ -18,9 +19,11 @@ export function numberCandidates(days: Candidate[][]): Map<number, { day: number
 export function compactPlan(
   place: string | undefined,
   days: Array<{ settings: DaySettings; shown: Candidate[] }>,
+  wishes?: string,
 ): string {
   const lines: string[] = [];
   if (place) lines.push(`Trip: ${place}`);
+  if (wishes) lines.push(`Their ideas: ${wishes.replace(/\s+/g, " ")}`);
   let n = 1;
   days.forEach(({ settings, shown }, i) => {
     lines.push(`Day ${i + 1} (${weatherWords(settings)}; ${settings.occasion}; choose ${settings.count}):`);

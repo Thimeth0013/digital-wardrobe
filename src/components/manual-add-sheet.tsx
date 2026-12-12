@@ -44,11 +44,11 @@ function stepsFor(group?: Group): Step[] {
   return [
     "group",
     "kind",
+    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
+    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "color",
     "pattern",
     "fabric",
-    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
-    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "occasions",
     "review",
   ];

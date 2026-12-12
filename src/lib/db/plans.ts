@@ -10,6 +10,8 @@ export type Plan = {
   id: string;
   userId: string;
   place?: string;
+  /** The person's free-text ideas, passed to the AI. */
+  wishes?: string;
   days: PlanDay[];
   /** False when the AI was unavailable and every pick came from scoring alone. */
   aiUsed: boolean;

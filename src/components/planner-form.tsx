@@ -4,51 +4,55 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCreatePlan } from "@/hooks/use-plans";
-import { MAX_DAYS, MAX_PER_DAY } from "@/lib/outfits/schemas";
+import { MAX_DAYS, MAX_PER_DAY, MAX_WISHES } from "@/lib/outfits/schemas";
 import { BANDS, type Band, type DaySettings, type DayWeather } from "@/lib/outfits/types";
 import { LABELS, OCCASIONS, type Occasion } from "@/lib/wardrobe/enums";
 import { cn } from "@/lib/utils";
-import { Chip, ChipRow } from "./chip";
+import { Chip } from "./chip";
 
 const BAND_LABEL: Record<Band, string> = { hot: "Hot", warm: "Warm", mild: "Mild", cool: "Cool" };
 
 export function daySummary(d: DaySettings): string {
-  const weather = [BAND_LABEL[d.weather.band], d.weather.humid && "humid", d.weather.rainy && "rainy"].filter(Boolean).join(", ");
-  return `${weather}, ${LABELS.occasion[d.occasion].toLowerCase()}, ${d.count} ${d.count === 1 ? "outfit" : "outfits"}`;
+  return `${BAND_LABEL[d.weather.band]}, ${LABELS.occasion[d.occasion].toLowerCase()}, ${d.count} ${d.count === 1 ? "outfit" : "outfits"}`;
 }
 
-/** Weather chips plus Rainy and Humid toggles. */
-function WeatherPicker({ value, onChange }: { value: DayWeather; onChange: (w: DayWeather) => void }) {
+/** One line of pills that scrolls sideways, bleeding to the edge of its card or panel. */
+function ScrollRow({ label, inset, children }: { label: string; inset: "card" | "panel"; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <ChipRow>
-        {BANDS.map((b) => (
-          <Chip key={b} selected={value.band === b} onClick={() => onChange({ ...value, band: b })}>
-            {BAND_LABEL[b]}
-          </Chip>
-        ))}
-      </ChipRow>
-      <ChipRow>
-        <Chip selected={value.rainy} onClick={() => onChange({ ...value, rainy: !value.rainy })}>
-          Rainy
-        </Chip>
-        <Chip selected={value.humid} onClick={() => onChange({ ...value, humid: !value.humid })}>
-          Humid
-        </Chip>
-      </ChipRow>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&>*]:shrink-0",
+        inset === "card" ? "-mx-5 px-5" : "-mx-4 px-4",
+      )}
+    >
+      {children}
     </div>
   );
 }
 
-function OccasionPicker({ value, onChange }: { value: Occasion; onChange: (o: Occasion) => void }) {
+function WeatherPicker({ value, onChange, inset }: { value: DayWeather; onChange: (w: DayWeather) => void; inset: "card" | "panel" }) {
   return (
-    <ChipRow>
+    <ScrollRow label="Weather" inset={inset}>
+      {BANDS.map((b) => (
+        <Chip key={b} selected={value.band === b} onClick={() => onChange({ ...value, band: b })}>
+          {BAND_LABEL[b]}
+        </Chip>
+      ))}
+    </ScrollRow>
+  );
+}
+
+function OccasionPicker({ value, onChange, inset }: { value: Occasion; onChange: (o: Occasion) => void; inset: "card" | "panel" }) {
+  return (
+    <ScrollRow label="What for" inset={inset}>
       {OCCASIONS.map((o) => (
         <Chip key={o} selected={value === o} onClick={() => onChange(o)}>
           {LABELS.occasion[o]}
         </Chip>
       ))}
-    </ChipRow>
+    </ScrollRow>
   );
 }
 
@@ -87,6 +91,7 @@ const DEFAULT_DAY: DaySettings = { weather: { band: "warm", rainy: false, humid:
 /** Where, how many days, outfits per day, weather, occasion; Advanced sets each day separately. */
 export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) {
   const [place, setPlace] = useState("");
+  const [wishes, setWishes] = useState("");
   const [dayCount, setDayCount] = useState(1);
   const [base, setBase] = useState<DaySettings>(DEFAULT_DAY);
   const [advanced, setAdvanced] = useState(false);
@@ -142,10 +147,10 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
             <CountPicker max={MAX_PER_DAY} value={base.count} onChange={(count) => setBase({ ...base, count })} label="Outfits per day" />
           </Section>
           <Section title="Weather">
-            <WeatherPicker value={base.weather} onChange={(weather) => setBase({ ...base, weather })} />
+            <WeatherPicker inset="card" value={base.weather} onChange={(weather) => setBase({ ...base, weather })} />
           </Section>
           <Section title="What for?">
-            <OccasionPicker value={base.occasion} onChange={(occasion) => setBase({ ...base, occasion })} />
+            <OccasionPicker inset="card" value={base.occasion} onChange={(occasion) => setBase({ ...base, occasion })} />
           </Section>
         </>
       ) : (
@@ -170,10 +175,10 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
                     <CountPicker max={MAX_PER_DAY} value={d.count} onChange={(count) => setDay(i, { ...d, count })} label={`Day ${i + 1} outfits`} />
                   </Section>
                   <Section title="Weather">
-                    <WeatherPicker value={d.weather} onChange={(weather) => setDay(i, { ...d, weather })} />
+                    <WeatherPicker inset="panel" value={d.weather} onChange={(weather) => setDay(i, { ...d, weather })} />
                   </Section>
                   <Section title="What for?">
-                    <OccasionPicker value={d.occasion} onChange={(occasion) => setDay(i, { ...d, occasion })} />
+                    <OccasionPicker inset="panel" value={d.occasion} onChange={(occasion) => setDay(i, { ...d, occasion })} />
                   </Section>
                 </div>
               )}
@@ -182,12 +187,27 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
         </ul>
       )}
 
+      <label className="flex flex-col gap-3">
+        <span className="text-base font-semibold">Any ideas?</span>
+        <textarea
+          value={wishes}
+          onChange={(e) => setWishes(e.target.value)}
+          maxLength={MAX_WISHES}
+          rows={2}
+          placeholder="Optional, like long sleeves in the morning"
+          className="resize-none rounded-[20px] bg-secondary px-5 py-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-foreground/25"
+        />
+      </label>
+
       {create.error && <p role="alert" className="text-destructive">{create.error.message}</p>}
       <Button
         size="xl"
         disabled={create.isPending}
         onClick={() =>
-          create.mutate({ place: place.trim() || undefined, days }, { onSuccess: (plan) => onCreated(plan.id) })
+          create.mutate(
+            { place: place.trim() || undefined, wishes: wishes.trim() || undefined, days },
+            { onSuccess: (plan) => onCreated(plan.id) },
+          )
         }
       >
         {create.isPending ? "Putting outfits together…" : dayCount === 1 ? "Plan my outfits" : `Plan ${dayCount} days`}

@@ -53,3 +53,43 @@ describe("plans (live MongoDB, no AI)", () => {
     expect(await getPlan(`itest${randomBytes(6).toString("hex")}`, plan.id)).toBeNull(); // other users can't see it
   });
 });
+
+describe("swap with a tiny wardrobe (live MongoDB, no AI)", () => {
+  it("cycles back through swapped-away outfits, and says so plainly when nothing else exists", async () => {
+    const uid = `itest${randomBytes(6).toString("hex")}`;
+    const a = { status: "active" as const, pattern: "plain" as const, occasions: ["casual" as const] };
+    await insertItems(uid, [
+      { ...a, category: "tshirt", color: "white", fabric: "cotton", sleeve: "short" },
+      { ...a, category: "tshirt", color: "black", fabric: "cotton", sleeve: "short" },
+      { ...a, category: "shorts", color: "beige", fabric: "cotton", length: "short" },
+    ]);
+    try {
+      const items = await listItems(uid, { status: "active" });
+      const one: DaySettings = { weather: { band: "warm", rainy: false, humid: false }, occasion: "casual", count: 1 };
+      const built = [{ settings: one, ...buildDayCandidates(items, one, { now: new Date(), seed: "t" }) }];
+      const plan = await insertPlan(uid, {
+        aiUsed: false,
+        days: [{ settings: one, relaxed: false, outfits: assemblePlan(built, numberCandidates([built[0].shown]), null)[0], skipped: [] }],
+      });
+      const first = plan.days[0].outfits[0].key;
+      const second = (await swapOutfit(uid, plan.id, 0, first)).days[0].outfits[0].key;
+      expect(second).not.toBe(first);
+      const third = (await swapOutfit(uid, plan.id, 0, second)).days[0].outfits[0].key;
+      expect(third).toBe(first); // only two outfits exist: Swap cycles instead of failing
+
+      const two: DaySettings = { ...one, count: 2 };
+      const built2 = [{ settings: two, ...buildDayCandidates(items, two, { now: new Date(), seed: "t" }) }];
+      const full = await insertPlan(uid, {
+        aiUsed: false,
+        days: [{ settings: two, relaxed: false, outfits: assemblePlan(built2, numberCandidates([built2[0].shown]), null)[0], skipped: [] }],
+      });
+      await expect(swapOutfit(uid, full.id, 0, full.days[0].outfits[0].key)).rejects.toMatchObject({
+        code: "no_more_outfits",
+        status: 409,
+      });
+    } finally {
+      for (const p of await listPlans(uid, 50)) await deletePlan(uid, p.id);
+      for (const i of await listItems(uid)) await deleteItem(uid, i.id);
+    }
+  });
+});

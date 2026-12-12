@@ -9,7 +9,8 @@ Piece codes: T top, B bottom, O outer layer, P one-piece, X traditional wear; th
 For each day choose exactly the requested number of different outfits, only from that day's list.
 Never use the same top (T or X worn on top) or one-piece (P, X saree) on two days. Bottoms (B) and outer layers (O) may repeat, but spread them out.
 Prefer outfits that suit the weather and occasion and look good together.
-For each pick write a reason of at most 15 words in plain, warm language that mentions the weather or occasion.`;
+If they wrote their own ideas, follow them as far as the candidates allow.
+For each pick write a reason of at most 15 words in plain, warm language that mentions the weather, occasion or their idea.`;
 
 const pickSchema = z.object({
   days: z.array(

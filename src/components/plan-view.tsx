@@ -39,7 +39,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
   const { plan, items } = data;
   const byId = new Map(items.map((i) => [i.id, i]));
   const total = plan.days.reduce((n, d) => n + d.outfits.length, 0);
-  const actionError = swap.error ?? wear.error ?? remove.error;
+  const actionError = remove.error;
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,6 +49,11 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
         <p className="text-base text-muted-foreground">
           {plan.days.length} {plan.days.length === 1 ? "day" : "days"}, {total} {total === 1 ? "outfit" : "outfits"}
         </p>
+        {plan.wishes && (
+          <p className="mt-2 text-base">
+            <span className="text-muted-foreground">Your ideas:</span> {plan.wishes}
+          </p>
+        )}
         {!plan.aiUsed && (
           <p className="mt-2 rounded-2xl bg-card px-4 py-3 text-base">
             The AI was busy, so these were picked by matching rules alone.
@@ -91,7 +96,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     ))}
                   </ul>
                   {outfit.repeated && (
-                    <p className="text-sm text-muted-foreground">Repeats a top from another day: there weren&apos;t enough to go round.</p>
+                    <p className="text-sm text-muted-foreground">Repeats a top used elsewhere in this plan: there weren&apos;t enough to go round.</p>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 px-1.5">
@@ -114,9 +119,17 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     disabled={swap.isPending || !!outfit.wornAt}
                     onClick={() => swap.mutate({ day: dayIndex, key: outfit.key })}
                   >
-                    Swap
+                    {swap.isPending && swap.variables?.key === outfit.key ? "Swapping…" : "Swap"}
                   </Button>
                 </div>
+                {/* Messages show on the card that was tapped, not at the top of the page. */}
+                {[swap, wear].map((m) =>
+                  m.isError && m.variables?.key === outfit.key ? (
+                    <p key={m === swap ? "swap" : "wear"} role="alert" className="px-1.5 text-base text-destructive">
+                      {m.error.message}
+                    </p>
+                  ) : null,
+                )}
               </article>
             );
           })}

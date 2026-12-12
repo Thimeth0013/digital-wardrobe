@@ -28,11 +28,12 @@ export async function createPlan(userId: string, body: CreatePlanBody): Promise<
   }
 
   const numbered = numberCandidates(built.map((d) => d.shown));
-  const { picks } = await pickOutfits(compactPlan(body.place, built), body.days.length);
+  const { picks } = await pickOutfits(compactPlan(body.place, built, body.wishes), body.days.length);
   const outfits = assemblePlan(built, numbered, picks);
 
   return insertPlan(userId, {
     place: body.place || undefined,
+    wishes: body.wishes || undefined,
     aiUsed: picks !== null,
     days: built.map((d, i) => ({ settings: d.settings, relaxed: d.relaxed, outfits: outfits[i], skipped: [] })),
   });
@@ -59,13 +60,29 @@ export async function swapOutfit(userId: string, planId: string, dayIndex: numbe
       }),
     ),
   );
-  const skip = new Set([...day.skipped, key, ...day.outfits.map((o) => o.key)]);
-  const next = all.find((c) => !skip.has(c.key) && !usedAnchors.has(c.anchorId));
-  if (!next) throw new ApiError("no_more_outfits", "That's every option for this day. Add more clothes for more ideas.", 409);
+  // Best option first: fresh, then ones swapped away earlier (cycling), then reusing a top from
+  // elsewhere in the plan (marked), so Swap always shows something while anything is left.
+  const onDay = new Set(day.outfits.map((o) => o.key));
+  const skipped = new Set(day.skipped);
+  const fresh = all.find((c) => !onDay.has(c.key) && !skipped.has(c.key) && !usedAnchors.has(c.anchorId));
+  const cycled = all.find((c) => !onDay.has(c.key) && !usedAnchors.has(c.anchorId));
+  const reused = all.find((c) => !onDay.has(c.key));
+  const next = fresh ?? cycled ?? reused;
+  if (!next) {
+    throw new ApiError("no_more_outfits", "There are no other outfits for this day yet. Add more clothes for more ideas.", 409);
+  }
 
   const outfits = [...day.outfits];
-  outfits[slot] = { key: next.key, itemIds: next.items.map((i) => i.id), reason: templateReason(next, day.settings), byAi: false };
-  const saved = await saveDay(userId, planId, dayIndex, { ...day, outfits, skipped: [...day.skipped, key] });
+  outfits[slot] = {
+    key: next.key,
+    itemIds: next.items.map((i) => i.id),
+    reason: templateReason(next, day.settings),
+    byAi: false,
+    ...(fresh || cycled ? {} : { repeated: true }),
+  };
+  // Once everything has been seen, start the cycle again.
+  const nextSkipped = fresh ? [...day.skipped, key] : [key];
+  const saved = await saveDay(userId, planId, dayIndex, { ...day, outfits, skipped: nextSkipped });
   if (!saved) throw new ApiError("not_found", "That plan no longer exists.", 404);
   return saved;
 }

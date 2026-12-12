@@ -51,7 +51,7 @@ Two server flows carry the app:
   - `buildDayCandidates` (`generate.ts`, pure) applies the band rules (`bands.ts`), the occasion filter (relaxed when too few pieces match) and scoring (`score.ts`). It keeps every combination plus a diverse top 12 to show.
   - `compactPlan` numbers the shown candidates across the whole plan (`#n T:... + B:...`). `pickOutfits` (`src/lib/ai/pick-outfits.ts`) makes one Gemini call within a 40 s budget, retrying once if it fails fast.
   - `assemblePlan` (`plan.ts`, pure) validates the picks: each one must come from its own day, and no top or full piece repeats. It fills the gaps, with a -2 penalty per repeated bottom or outer layer, and falls back to `templateReason`.
-  - Swap and "Wear this" are code-only. Plans are stored in `outfitPlans` (`src/lib/db/plans.ts`).
+  - Swap and "Wear this" are code-only. Swap tries a fresh option, then cycles through skipped ones, then reuses a top (marked `repeated`), and returns a 409 only when the day has no other combination. Plan action errors render on the tapped card. Plans are stored in `outfitPlans` (`src/lib/db/plans.ts`) along with the optional `wishes` text, which `compactPlan` passes to the AI as "Their ideas: …".
   - `slotOf()` maps groups to top/bottom/outer/full. In the "other" group, a kurta is a top, a sarong is a bottom, and a saree or traditional piece is full.
 
 ## Gotchas

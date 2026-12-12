@@ -14,8 +14,12 @@ export const daySettingsSchema = z.object({
 });
 
 /** POST /api/plans */
+export const MAX_WISHES = 200;
+
 export const createPlanSchema = z.object({
   place: z.string().trim().max(80).optional(),
+  /** Free-text ideas for the AI, e.g. "long sleeves in the morning". */
+  wishes: z.string().trim().max(MAX_WISHES).optional(),
   days: z.array(daySettingsSchema).min(1).max(MAX_DAYS),
 });
 export type CreatePlanBody = z.infer<typeof createPlanSchema>;

@@ -44,13 +44,14 @@ const FIELD_LABEL: Record<Field, string> = {
 /** Fields that apply to these values (sleeves/length depend on the type). */
 export function fieldsFor(values: Values): Field[] {
   const group = values.category ? groupOf(values.category) : undefined;
+  // Same order as the add-by-hand questions: type, cut, colour, then the rest.
   return [
     "type",
+    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
+    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "color",
     "pattern",
     "fabric",
-    ...(group && SLEEVE_GROUPS.includes(group) ? (["sleeve"] as const) : []),
-    ...(group && LENGTH_GROUPS.includes(group) ? (["length"] as const) : []),
     "occasions",
   ];
 }

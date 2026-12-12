@@ -113,8 +113,9 @@ describe("buildDayCandidates", () => {
       const settings = day({ count: 2, weather: { band: (["hot", "warm", "mild", "cool"] as const)[i % 4] } });
       return { settings, shown: buildDayCandidates(items, settings, { now, seed: `d${i}` }).shown };
     });
-    const text = compactPlan("Jaffna", days);
+    const text = compactPlan("Jaffna", days, "long sleeves in the  morning");
     expect(text).toContain("#1 ");
+    expect(text).toContain("Their ideas: long sleeves in the morning");
     expect(text.length / 4).toBeLessThan(3000); // ~tokens
   });
 });
