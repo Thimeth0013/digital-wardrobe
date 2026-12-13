@@ -16,6 +16,8 @@ export type UploadEntry = {
   status: UploadStatus;
   found?: number;
   message?: string;
+  /** Why nothing came back, so the row can offer the right action. */
+  reason?: EmptyReason;
 };
 
 const EMPTY_MESSAGES: Record<EmptyReason, string> = {
@@ -42,7 +44,7 @@ export function usePhotoUpload() {
     async (id: string) => {
       const file = files.current.get(id)!;
       try {
-        update(id, { status: "preparing", message: undefined });
+        update(id, { status: "preparing", message: undefined, reason: undefined });
         const compressed = await compressPhoto(file);
         update(id, { status: "finding" });
         const form = new FormData();
@@ -51,7 +53,8 @@ export function usePhotoUpload() {
         if (res.items.length > 0) {
           update(id, { status: "done", found: res.items.length });
         } else {
-          update(id, { status: "empty", message: EMPTY_MESSAGES[res.emptyReason ?? "none_found"] });
+          const reason = res.emptyReason ?? "none_found";
+          update(id, { status: "empty", reason, message: EMPTY_MESSAGES[reason] });
         }
         invalidate();
       } catch (err) {
