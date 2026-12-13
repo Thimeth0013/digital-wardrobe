@@ -50,7 +50,7 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
                 if (!o) remove.reset();
               }}
               title="Remove this piece?"
-              description={`${itemName(item)} will be removed from your wardrobe for good, along with its photos.`}
+              description={`${itemName(item)} will be removed from your wardrobe.`}
               confirmLabel="Remove"
               pending={remove.isPending}
               error={remove.error?.message}

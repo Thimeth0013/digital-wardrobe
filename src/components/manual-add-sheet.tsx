@@ -145,7 +145,7 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
           <div
             key={`body-${step}`}
             className={cn(
-              "mt-5 flex-1 animate-in overflow-y-auto pb-4 duration-300 fade-in",
+              "mt-5 flex-1 animate-in overflow-x-hidden overflow-y-auto pb-4 duration-300 fade-in",
               direction === "forward" ? "slide-in-from-right-6" : "slide-in-from-left-6",
             )}
           >
@@ -186,7 +186,7 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
             )}
 
             {step === "color" && (
-              <ColourPicker values={values} onChange={pickAndNext} />
+              <ColourPicker pinFooter values={values} onChange={pickAndNext} />
             )}
 
             {(step === "pattern" || step === "fabric" || step === "sleeve" || step === "length") && (

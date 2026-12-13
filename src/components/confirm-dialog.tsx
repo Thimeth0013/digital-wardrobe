@@ -38,7 +38,7 @@ export function ConfirmDialog({
         </div>
         {error && <p role="alert" className="text-base text-destructive">{error}</p>}
         <div className="flex flex-col gap-2">
-          <Button size="xl" variant="danger" disabled={pending} onClick={onConfirm}>
+          <Button size="xl" variant="destructive" disabled={pending} onClick={onConfirm}>
             {pending ? (
               <>
                 <Spinner /> Deleting

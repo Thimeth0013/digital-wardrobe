@@ -18,7 +18,7 @@ export function OutfitScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[2rem] leading-tight font-semibold">Plan outfits</h1>
+      <h1 className="font-script text-[2.25rem] leading-tight font-semibold">Plan outfits</h1>
       <PlannerForm onCreated={(id) => router.push(`${pathname}?plan=${id}`)} />
       {plans && plans.length > 0 && (
         <section aria-label="Your plans" className="flex flex-col gap-3">
