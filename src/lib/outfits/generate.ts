@@ -99,14 +99,19 @@ export function buildDayCandidates(
   }
   all.sort((a, b) => b.score - a.score);
 
+  return { all, shown: diverseTop(all), relaxed };
+}
+
+/** The best few candidates (already sorted best first), with at most 2 sharing a top or full piece. */
+export function diverseTop(sorted: Candidate[], limit = SHOWN_CANDIDATES): Candidate[] {
   const perAnchor = new Map<string, number>();
-  const shown: Candidate[] = [];
-  for (const c of all) {
+  const out: Candidate[] = [];
+  for (const c of sorted) {
     const n = perAnchor.get(c.anchorId) ?? 0;
     if (n >= MAX_PER_ANCHOR) continue;
     perAnchor.set(c.anchorId, n + 1);
-    shown.push(c);
-    if (shown.length === SHOWN_CANDIDATES) break;
+    out.push(c);
+    if (out.length === limit) break;
   }
-  return { all, shown, relaxed };
+  return out;
 }

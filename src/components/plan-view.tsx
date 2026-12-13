@@ -10,7 +10,7 @@ import { slotOf } from "@/lib/outfits/generate";
 import { LABELS } from "@/lib/wardrobe/enums";
 import { ConfirmDialog } from "./confirm-dialog";
 import { GarmentTile } from "./garment-tile";
-import { Skeleton, Spinner } from "./spinner";
+import { IndeterminateBar, Skeleton, Spinner } from "./spinner";
 import { daySummary } from "./planner-form";
 
 const SLOT_ORDER = { outer: 0, top: 1, full: 1, bottom: 2 } as const;
@@ -159,6 +159,12 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     )}
                   </Button>
                 </div>
+                {swap.isPending && swap.variables?.key === outfit.key && (
+                  <div role="status" className="flex animate-in flex-col gap-2 px-1.5 duration-300 fade-in">
+                    <span className="text-base text-muted-foreground">Finding another outfit…</span>
+                    <IndeterminateBar />
+                  </div>
+                )}
                 {/* Messages show on the card that was tapped, not at the top of the page. */}
                 {[swap, wear].map((m) =>
                   m.isError && m.variables?.key === outfit.key ? (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { finalizeItem } from "@/lib/wardrobe/finalize-item";
 import type { ItemAttributes } from "@/lib/wardrobe/schemas";
-import { compactPlan, numberCandidates } from "./compact";
+import { compactPlan, compactSwap, numberCandidates } from "./compact";
 import { buildDayCandidates, slotOf, SHOWN_CANDIDATES } from "./generate";
 import { assemblePlan, cleanReason } from "./plan";
 import type { DaySettings, DayWeather, EngineItem } from "./types";
@@ -180,5 +180,29 @@ describe("cleanReason", () => {
       "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.",
     );
     expect(cleanReason("  Light linen\nfor the heat. ")).toBe("Light linen for the heat.");
+  });
+});
+
+describe("compactSwap", () => {
+  it("describes the day, the outfit being replaced, what's taken and the numbered options", () => {
+    const items = wardrobe();
+    const settings = day({ occasion: "work", weather: { band: "mild" } });
+    const { shown } = buildDayCandidates(items, settings, { now, seed: "s" });
+    const [current, ...rest] = shown;
+    const text = compactSwap({
+      place: "Kandy",
+      wishes: "long sleeves",
+      dayNumber: 2,
+      settings,
+      current: current.items,
+      otherOutfits: [rest[0].items],
+      options: rest.slice(1, 4),
+    });
+    expect(text).toContain("Trip: Kandy");
+    expect(text).toContain("Their ideas: long sleeves");
+    expect(text).toContain("Day 2 (mild; work)");
+    expect(text).toContain(`Replacing: ${current.items.map((i) => i.compactLine).join(" + ")}`);
+    expect(text).toContain("Already in the plan:");
+    expect(text).toMatch(/#1 .+\n#2 .+\n#3 /);
   });
 });
