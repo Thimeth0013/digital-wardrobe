@@ -132,8 +132,11 @@ export function Welcome() {
         ))}
       </div>
 
-      {/* Fixed height, so the photos and buttons don't move between steps. */}
-      <div key={`words-${step}`} className="flex h-40 shrink-0 flex-col justify-end gap-2" aria-live="polite">
+      {/*
+        Natural height: the photos above take whatever is left, so the spacing photos→heading and
+        text→dots is the same on every step. The bottom controls stay pinned regardless.
+      */}
+      <div key={`words-${step}`} className="flex shrink-0 flex-col gap-2" aria-live="polite">
         <h1
           className={cn(
             "animate-in font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal duration-500 fill-mode-both fade-in [animation-delay:150ms]",
