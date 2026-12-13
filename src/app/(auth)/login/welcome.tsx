@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LoginForm } from "./login-form";
@@ -33,6 +33,7 @@ const STEPS: Step[] = [
   },
 ];
 const LAST = STEPS.length - 1;
+const SWIPE_PX = 50; // horizontal travel that counts as a swipe (a tap moves far less)
 
 const noop = () => () => {};
 function readSeen(): boolean {
@@ -52,20 +53,26 @@ function markSeen() {
 
 /**
  * First visit: two short intro steps, then sign-in, in one fixed layout. Skip, the dots and the
- * button stay put; the photos and words change with a short animation. Returning visitors (and
+ * button stay put; tap Next or swipe left/right, and the photos and words slide in. Returning visitors (and
  * sign-in errors) start on the sign-in step.
  */
 export function Welcome() {
   const params = useSearchParams();
   const seen = useSyncExternalStore(noop, readSeen, () => false);
   const [picked, setPicked] = useState<number | null>(null);
+  // Which way the content should slide in: forward from the right, back from the left.
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const step = picked ?? (seen || params.get("error") ? LAST : 0);
   const current = STEPS[step];
 
   const go = (i: number) => {
+    if (i < 0 || i > LAST || i === step) return;
+    setDirection(i > step ? "forward" : "back");
     if (i === LAST) markSeen();
     setPicked(i);
   };
+  const slideIn = direction === "forward" ? "slide-in-from-right-8" : "slide-in-from-left-8";
 
   // Load every intro photo up front, so changing step never flashes an empty tile.
   useEffect(() => {
@@ -73,7 +80,25 @@ export function Welcome() {
   }, []);
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-md flex-col gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    // Swipe left/right anywhere to change step; the page itself never moves (vertical stays native).
+    <div
+      className="mx-auto flex h-dvh w-full max-w-md touch-pan-y flex-col gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none"
+      onPointerDown={(e) => {
+        swipe.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+        go(dx < 0 ? step + 1 : step - 1);
+      }}
+      onPointerCancel={() => {
+        swipe.current = null;
+      }}
+    >
       <div className="flex h-12 shrink-0 justify-end">
         {step < LAST && (
           <button
@@ -97,7 +122,8 @@ export function Welcome() {
             alt=""
             decoding="async"
             className={cn(
-              "size-full animate-in rounded-[20px] bg-secondary object-cover duration-500 fill-mode-both fade-in zoom-in-95",
+              "pointer-events-none size-full animate-in rounded-[20px] bg-secondary object-cover duration-500 fill-mode-both fade-in zoom-in-95",
+              slideIn,
               p.tall && "row-span-2",
               current.photos.length === 1 && "col-span-2 rounded-[28px]",
             )}
@@ -108,11 +134,21 @@ export function Welcome() {
 
       {/* Fixed height, so the photos and buttons don't move between steps. */}
       <div key={`words-${step}`} className="flex h-40 shrink-0 flex-col justify-end gap-2" aria-live="polite">
-        <h1 className="animate-in font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal duration-500 fill-mode-both fade-in slide-in-from-bottom-2 [animation-delay:150ms]">
+        <h1
+          className={cn(
+            "animate-in font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal duration-500 fill-mode-both fade-in [animation-delay:150ms]",
+            slideIn,
+          )}
+        >
           {current.title}
         </h1>
         {current.text && (
-          <p className="animate-in text-lg text-muted-foreground duration-500 fill-mode-both fade-in slide-in-from-bottom-2 [animation-delay:230ms]">
+          <p
+            className={cn(
+              "animate-in text-lg text-muted-foreground duration-500 fill-mode-both fade-in [animation-delay:230ms]",
+              slideIn,
+            )}
+          >
             {current.text}
           </p>
         )}
