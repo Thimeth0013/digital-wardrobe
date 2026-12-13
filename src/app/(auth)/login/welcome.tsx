@@ -110,7 +110,12 @@ export function Welcome() {
       <Slide
         visual={
           <div className="flex h-full flex-col gap-6">
-            <Photo src="/intro/graphic-tee.webp" className="min-h-0 flex-1 rounded-[28px]" />
+            {/* Mirrors screen 1: two stacked on the left, one tall on the right. */}
+            <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3">
+              <Photo src="/intro/street.webp" />
+              <Photo src="/intro/graphic-tee.webp" className="row-span-2" />
+              <Photo src="/intro/relaxed.webp" />
+            </div>
             <h1 className="font-script text-[3.25rem] leading-[1] font-normal tracking-normal">Know what to wear.</h1>
           </div>
         }
