@@ -31,16 +31,17 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
     <button
       type="button"
       onClick={onBack}
-      className="flex h-12 items-center gap-2 self-start rounded-full bg-card px-4 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+      aria-label="Back to plans"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-card outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
     >
-      <ArrowLeft className="size-5" aria-hidden /> All plans
+      <ArrowLeft className="size-5" aria-hidden />
     </button>
   );
 
   if (isPending)
     return (
       <div className="flex flex-col gap-6" role="status" aria-label="Opening your plan">
-        {back}
+        <div className="flex justify-end">{back}</div>
         <div className="flex flex-col gap-2">
           <Skeleton className="h-9 w-2/3 rounded-full" />
           <Skeleton className="h-4 w-1/3 rounded-full" />
@@ -57,7 +58,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
         ))}
       </div>
     );
-  if (error || !data) return <div className="flex flex-col gap-4">{back}<p role="alert">{error?.message ?? "Plan not found."}</p></div>;
+  if (error || !data) return <div className="flex flex-col gap-4"><div className="flex justify-end">{back}</div><p role="alert">{error?.message ?? "Plan not found."}</p></div>;
 
   const { plan, items } = data;
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -65,9 +66,11 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
 
   return (
     <div className="flex animate-in flex-col gap-6 duration-500 fade-in">
-      {back}
       <div>
-        <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">{plan.place || "Your plan"}</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">{plan.place || "Your plan"}</h1>
+          {back}
+        </div>
         <p className="text-base text-muted-foreground">
           {plan.days.length} {plan.days.length === 1 ? "day" : "days"}, {total} {total === 1 ? "outfit" : "outfits"}
         </p>
