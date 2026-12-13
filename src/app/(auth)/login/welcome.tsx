@@ -110,14 +110,7 @@ export function Welcome() {
       <Slide
         visual={
           <div className="flex h-full flex-col gap-6">
-            {/* Editorial overlap: a tall photo, and a smaller one over its lower corner. */}
-            <div className="relative min-h-0 flex-1">
-              <Photo src="/intro/street.webp" className="absolute inset-y-0 left-0 w-[72%] rounded-[28px]" />
-              <Photo
-                src="/intro/graphic-tee.webp"
-                className="absolute right-0 bottom-0 h-[60%] w-[50%] rounded-[24px] ring-[6px] ring-background"
-              />
-            </div>
+            <Photo src="/intro/graphic-tee.webp" className="min-h-0 flex-1 rounded-[28px]" />
             <h1 className="font-script text-[3.25rem] leading-[1] font-normal tracking-normal">Know what to wear.</h1>
           </div>
         }
