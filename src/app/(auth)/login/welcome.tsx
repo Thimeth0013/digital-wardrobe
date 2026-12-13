@@ -1,14 +1,47 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LoginForm } from "./login-form";
 
 const SEEN_KEY = "wardrobe-intro-seen";
-const SLIDES = 3; // two intro screens, then sign-in
 
+type Step = {
+  /** Photos in mosaic order; `tall` spans both rows. */
+  photos: Array<{ src: string; tall?: boolean }>;
+  title: string;
+  text?: string;
+};
+
+const STEPS: Step[] = [
+  {
+    photos: [{ src: "/intro/white-tee-jeans.webp", tall: true }, { src: "/intro/green-shirt.webp" }, { src: "/intro/black-hat.webp" }],
+    title: "Your wardrobe on your phone.",
+    text: "Take a photo. The AI lists each piece.",
+  },
+  {
+    photos: [{ src: "/intro/hoodie-jacket.webp", tall: true }],
+    title: "Plan your outfits.",
+    text: "Pick the days, weather and occasion. Get outfits from your clothes.",
+  },
+  {
+    // Mirrors step 1: two stacked on the left, one tall on the right.
+    photos: [{ src: "/intro/street.webp" }, { src: "/intro/graphic-tee.webp", tall: true }, { src: "/intro/relaxed.webp" }],
+    title: "Know what to wear.",
+  },
+];
+const LAST = STEPS.length - 1;
+
+const noop = () => () => {};
+function readSeen(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 function markSeen() {
   try {
     localStorage.setItem(SEEN_KEY, "1");
@@ -17,167 +50,91 @@ function markSeen() {
   }
 }
 
-function smooth(): ScrollBehavior {
-  return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-}
-
 /**
- * First visit: two short screens about the app, then sign-in, swiped with native scroll snapping.
- * Returning visitors (and sign-in errors) start on the sign-in screen.
+ * First visit: two short intro steps, then sign-in, in one fixed layout. Skip, the dots and the
+ * button stay put; the photos and words change with a short animation. Returning visitors (and
+ * sign-in errors) start on the sign-in step.
  */
 export function Welcome() {
   const params = useSearchParams();
-  const scroller = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
+  const seen = useSyncExternalStore(noop, readSeen, () => false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const step = picked ?? (seen || params.get("error") ? LAST : 0);
+  const current = STEPS[step];
 
-  const goTo = (i: number, behavior: ScrollBehavior = smooth()) => {
-    const el = scroller.current;
-    el?.scrollTo({ left: i * el.clientWidth, behavior });
-    if (i === SLIDES - 1) markSeen();
+  const go = (i: number) => {
+    if (i === LAST) markSeen();
+    setPicked(i);
   };
 
+  // Load every intro photo up front, so changing step never flashes an empty tile.
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = localStorage.getItem(SEEN_KEY) === "1";
-    } catch {
-      // private mode: show the intro
-    }
-    // After layout, so the scroller has its real width.
-    if (seen || params.get("error")) requestAnimationFrame(() => goTo(SLIDES - 1, "auto"));
-  }, [params]);
-
-  const onScroll = () => {
-    const el = scroller.current;
-    if (!el) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    if (i !== index) setIndex(i);
-    if (i === SLIDES - 1) markSeen();
-  };
-
-  const dots = (
-    <div className="flex justify-center gap-2" aria-hidden>
-      {Array.from({ length: SLIDES }, (_, i) => (
-        <span
-          key={i}
-          className={cn(
-            "h-2 rounded-full bg-foreground transition-all duration-300",
-            i === index ? "w-6" : "w-2 opacity-20",
-          )}
-        />
-      ))}
-    </div>
-  );
+    for (const s of STEPS) for (const p of s.photos) new Image().src = p.src;
+  }, []);
 
   return (
-    <div
-      ref={scroller}
-      onScroll={onScroll}
-      className="flex h-dvh w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
-    >
-      <Slide
-        visual={
-          <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
-            <Photo src="/intro/white-tee-jeans.webp" className="row-span-2" eager />
-            <Photo src="/intro/green-shirt.webp" eager />
-            <Photo src="/intro/black-hat.webp" eager />
-          </div>
-        }
-        title="Your wardrobe on your phone."
-        text="Take a photo. The AI lists each piece."
-        onSkip={() => goTo(SLIDES - 1)}
-      >
-        {dots}
-        <Button size="xl" onClick={() => goTo(1)}>
-          Next
-        </Button>
-      </Slide>
-
-      <Slide
-        visual={
-          <Photo src="/intro/hoodie-jacket.webp" className="rounded-[28px]" />
-        }
-        title="Plan your outfits."
-        text="Pick the days, weather and occasion. Get outfits from your clothes."
-        onSkip={() => goTo(SLIDES - 1)}
-      >
-        {dots}
-        <Button size="xl" onClick={() => goTo(2)}>
-          Next
-        </Button>
-      </Slide>
-
-      <Slide
-        visual={
-          <div className="flex h-full flex-col gap-6">
-            {/* Mirrors screen 1: two stacked on the left, one tall on the right. */}
-            <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3">
-              <Photo src="/intro/street.webp" />
-              <Photo src="/intro/graphic-tee.webp" className="row-span-2" />
-              <Photo src="/intro/relaxed.webp" />
-            </div>
-            <h1 className="font-script text-[3.25rem] leading-[1] font-normal tracking-normal">Know what to wear.</h1>
-          </div>
-        }
-      >
-        {dots}
-        <LoginForm />
-      </Slide>
-    </div>
-  );
-}
-
-function Slide({
-  visual,
-  title,
-  text,
-  onSkip,
-  children,
-}: {
-  visual: React.ReactNode;
-  title?: string;
-  text?: string;
-  onSkip?: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex h-full w-full shrink-0 snap-center snap-always justify-center">
-      <div className="flex w-full max-w-md flex-col gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex h-12 justify-end">
-          {onSkip && (
-            <button
-              type="button"
-              onClick={onSkip}
-              className="h-12 rounded-full px-4 text-base font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
-            >
-              Skip
-            </button>
-          )}
-        </div>
-        <div className="min-h-0 flex-1">{visual}</div>
-        {title && (
-          <div className="flex flex-col gap-2">
-            <h2 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">{title}</h2>
-            <p className="text-lg text-muted-foreground">{text}</p>
-          </div>
+    <div className="mx-auto flex h-dvh w-full max-w-md flex-col gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="flex h-12 shrink-0 justify-end">
+        {step < LAST && (
+          <button
+            type="button"
+            onClick={() => go(LAST)}
+            className="h-12 rounded-full px-4 text-base font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+          >
+            Skip
+          </button>
         )}
-        <div className="flex flex-col gap-4">{children}</div>
       </div>
-    </section>
-  );
-}
 
-/** Intro photo, cropped to fill its box. Decorative: the headings carry the meaning. */
-function Photo({ src, className, eager }: { src: string; className?: string; eager?: boolean }) {
-  return (
-    // Pre-sized WebP in public/intro; no optimizer needed.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      className={cn("size-full rounded-[20px] bg-secondary object-cover", className)}
-    />
+      {/* Re-keyed per step: each photo fades and settles in, one after another. */}
+      <div key={`photos-${step}`} className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3" aria-hidden>
+        {current.photos.map((p, i) => (
+          // Pre-sized WebP in public/intro; no optimizer needed.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={p.src}
+            src={p.src}
+            alt=""
+            decoding="async"
+            className={cn(
+              "size-full animate-in rounded-[20px] bg-secondary object-cover duration-500 fill-mode-both fade-in zoom-in-95",
+              p.tall && "row-span-2",
+              current.photos.length === 1 && "col-span-2 rounded-[28px]",
+            )}
+            style={{ animationDelay: `${i * 90}ms` }}
+          />
+        ))}
+      </div>
+
+      {/* Fixed height, so the photos and buttons don't move between steps. */}
+      <div key={`words-${step}`} className="flex h-40 shrink-0 flex-col justify-end gap-2" aria-live="polite">
+        <h1 className="animate-in font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal duration-500 fill-mode-both fade-in slide-in-from-bottom-2 [animation-delay:150ms]">
+          {current.title}
+        </h1>
+        {current.text && (
+          <p className="animate-in text-lg text-muted-foreground duration-500 fill-mode-both fade-in slide-in-from-bottom-2 [animation-delay:230ms]">
+            {current.text}
+          </p>
+        )}
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-4">
+        <div className="flex justify-center gap-2" aria-hidden>
+          {STEPS.map((_, i) => (
+            <span
+              key={i}
+              className={cn("h-2 rounded-full bg-foreground transition-all duration-300", i === step ? "w-6" : "w-2 opacity-20")}
+            />
+          ))}
+        </div>
+        {step < LAST ? (
+          <Button size="xl" onClick={() => go(step + 1)}>
+            Next
+          </Button>
+        ) : (
+          <LoginForm />
+        )}
+      </div>
+    </div>
   );
 }
