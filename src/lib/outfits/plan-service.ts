@@ -18,13 +18,13 @@ async function activeItems(userId: string): Promise<EngineItem[]> {
 export async function createPlan(userId: string, body: CreatePlanBody): Promise<Plan> {
   const items = await activeItems(userId);
   if (items.length < 2) {
-    throw new ApiError("too_few_items", "Add a few more clothes first, at least a top and a bottom.", 409);
+    throw new ApiError("too_few_items", "Add a top and a bottom first.", 409);
   }
   const now = new Date();
   const seed = now.toISOString();
   const built = body.days.map((settings, i) => ({ settings, ...buildDayCandidates(items, settings, { now, seed: `${seed}:${i}` }) }));
   if (built.every((d) => d.all.length === 0)) {
-    throw new ApiError("no_outfits", "None of your clothes suit that weather yet. Try another weather choice.", 422);
+    throw new ApiError("no_outfits", "No clothes suit this weather.", 422);
   }
 
   const numbered = numberCandidates(built.map((d) => d.shown));
@@ -43,9 +43,9 @@ export async function createPlan(userId: string, body: CreatePlanBody): Promise<
 export async function swapOutfit(userId: string, planId: string, dayIndex: number, key: string): Promise<Plan> {
   const plan = await getPlan(userId, planId);
   const day = plan?.days[dayIndex];
-  if (!plan || !day) throw new ApiError("not_found", "That plan no longer exists.", 404);
+  if (!plan || !day) throw new ApiError("not_found", "Plan not found.", 404);
   const slot = day.outfits.findIndex((o) => o.key === key);
-  if (slot < 0) throw new ApiError("not_found", "That outfit is no longer in the plan.", 404);
+  if (slot < 0) throw new ApiError("not_found", "Outfit not found.", 404);
 
   const items = await activeItems(userId);
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -69,7 +69,7 @@ export async function swapOutfit(userId: string, planId: string, dayIndex: numbe
   const reused = all.find((c) => !onDay.has(c.key));
   const next = fresh ?? cycled ?? reused;
   if (!next) {
-    throw new ApiError("no_more_outfits", "There are no other outfits for this day yet. Add more clothes for more ideas.", 409);
+    throw new ApiError("no_more_outfits", "No other outfits for this day.", 409);
   }
 
   const outfits = [...day.outfits];
@@ -83,7 +83,7 @@ export async function swapOutfit(userId: string, planId: string, dayIndex: numbe
   // Once everything has been seen, start the cycle again.
   const nextSkipped = fresh ? [...day.skipped, key] : [key];
   const saved = await saveDay(userId, planId, dayIndex, { ...day, outfits, skipped: nextSkipped });
-  if (!saved) throw new ApiError("not_found", "That plan no longer exists.", 404);
+  if (!saved) throw new ApiError("not_found", "Plan not found.", 404);
   return saved;
 }
 
@@ -92,11 +92,11 @@ export async function wearOutfit(userId: string, planId: string, dayIndex: numbe
   const plan = await getPlan(userId, planId);
   const day = plan?.days[dayIndex];
   const outfit = day?.outfits.find((o) => o.key === key);
-  if (!plan || !day || !outfit) throw new ApiError("not_found", "That outfit is no longer in the plan.", 404);
+  if (!plan || !day || !outfit) throw new ApiError("not_found", "Outfit not found.", 404);
   const now = new Date();
   await markItemsWorn(userId, outfit.itemIds, now);
   const outfits = day.outfits.map((o) => (o.key === key ? { ...o, wornAt: now } : o));
   const saved = await saveDay(userId, planId, dayIndex, { ...day, outfits });
-  if (!saved) throw new ApiError("not_found", "That plan no longer exists.", 404);
+  if (!saved) throw new ApiError("not_found", "Plan not found.", 404);
   return saved;
 }

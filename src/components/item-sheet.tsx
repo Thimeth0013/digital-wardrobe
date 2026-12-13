@@ -41,7 +41,7 @@ export function ItemSheet({ item, onClose }: { item: ItemDto | null; onClose: ()
             {update.error && <p role="alert" className="text-destructive">{update.error.message}</p>}
 
             <Button size="xl" variant="destructive" onClick={() => setConfirmRemove(true)}>
-              Remove from wardrobe
+              Remove
             </Button>
             <ConfirmDialog
               open={confirmRemove}

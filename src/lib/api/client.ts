@@ -20,7 +20,7 @@ export class ApiClientError extends Error {
   }
 }
 
-const OFFLINE_MESSAGE = "We couldn't reach the app. Check your internet and try again.";
+const OFFLINE_MESSAGE = "No connection. Try again.";
 
 /** fetch wrapper: JSON in/out, `{ error: { code, message } }` turned into ApiClientError. */
 export async function apiFetch<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
@@ -41,7 +41,7 @@ export async function apiFetch<T>(url: string, init: RequestInit & { json?: unkn
     if (res.status === 401) window.location.assign(window.location.pathname);
     throw new ApiClientError(
       body?.error?.code ?? "http_error",
-      body?.error?.message ?? "Something went wrong. Please try again.",
+      body?.error?.message ?? "Something went wrong. Try again.",
       res.status,
     );
   }

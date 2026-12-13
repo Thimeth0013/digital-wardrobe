@@ -60,7 +60,7 @@ export function ReviewStack() {
           <p className="text-base text-muted-foreground">{itemDetail(item)}</p>
           {item.ai?.confidence === "low" && (
             <p className="mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-base text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
-              The AI wasn&apos;t sure about this one. Have a look before adding it.
+              The AI isn&apos;t sure. Please check.
             </p>
           )}
         </div>
@@ -90,7 +90,7 @@ export function ReviewStack() {
                 disabled={update.isPending}
                 onClick={() => update.mutate({ id: item.id, patch: { useWholePhoto: true } })}
               >
-                The picture is cut wrong
+                Use whole photo
               </Button>
             )}
             <Button size="xl" disabled={update.isPending} onClick={confirm}>
@@ -107,7 +107,7 @@ export function ReviewStack() {
           disabled={remove.isPending}
           onClick={() => remove.mutate(item.id)}
         >
-          This isn&apos;t clothing
+          Not clothing
         </Button>
         {error && <p role="alert" className="px-1.5 text-destructive">{error.message}</p>}
       </article>
@@ -119,7 +119,7 @@ export function ReviewStack() {
           disabled={confirmAll.isPending}
           onClick={() => confirmAll.mutate(sure.map((d) => d.id))}
         >
-          Add all {sure.length} the AI is sure about
+          Add {sure.length} sure ones
         </Button>
       )}
     </section>

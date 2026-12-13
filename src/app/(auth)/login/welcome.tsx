@@ -84,8 +84,8 @@ export function Welcome() {
             <GarmentTile item={{ category: "trousers", color: "navy" }} iconClassName="size-1/2" />
           </div>
         }
-        title="Your whole wardrobe, in your pocket."
-        text="Take a photo of your clothes. The AI finds every piece and notes its type, colour and fabric."
+        title="Your wardrobe on your phone."
+        text="Take a photo. The AI lists each piece."
         onSkip={() => goTo(SLIDES - 1)}
       >
         {dots}
@@ -103,12 +103,12 @@ export function Welcome() {
                 <GarmentTile item={{ category: "chinos", color: "beige", colorHex: "#c19a6b" }} className="aspect-square" iconClassName="size-2/3" />
                 <GarmentTile item={{ category: "blazer", color: "navy", colorHex: "#1e2a4a" }} className="aspect-square" iconClassName="size-2/3" />
               </div>
-              <p className="px-2 text-lg leading-snug font-semibold">Light linen with camel chinos, smart enough for work.</p>
+              <p className="px-2 text-lg leading-snug font-semibold">Linen shirt with chinos, for work.</p>
             </div>
           </div>
         }
-        title="Outfits for the days ahead."
-        text="Pick the days, the weather and what it's for. Get outfits from your own clothes, each with a reason."
+        title="Plan your outfits."
+        text="Pick the days, weather and occasion. Get outfits from your clothes."
         onSkip={() => goTo(SLIDES - 1)}
       >
         {dots}

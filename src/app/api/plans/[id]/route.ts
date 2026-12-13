@@ -9,7 +9,7 @@ export const GET = withApi(async (_req: Request, ctx: RouteContext<"/api/plans/[
   const userId = await requireUserId();
   const { id } = await ctx.params;
   const plan = await getPlan(userId, id);
-  if (!plan) throw new ApiError("not_found", "That plan no longer exists.", 404);
+  if (!plan) throw new ApiError("not_found", "Plan not found.", 404);
   const ids = new Set(plan.days.flatMap((d) => d.outfits.flatMap((o) => o.itemIds)));
   const items = (await listItems(userId)).filter((i) => ids.has(i.id));
   return NextResponse.json({ plan, items });
@@ -18,6 +18,6 @@ export const GET = withApi(async (_req: Request, ctx: RouteContext<"/api/plans/[
 export const DELETE = withApi(async (_req: Request, ctx: RouteContext<"/api/plans/[id]">) => {
   const userId = await requireUserId();
   const { id } = await ctx.params;
-  if (!(await deletePlan(userId, id))) throw new ApiError("not_found", "That plan no longer exists.", 404);
+  if (!(await deletePlan(userId, id))) throw new ApiError("not_found", "Plan not found.", 404);
   return NextResponse.json({ deleted: id });
 });

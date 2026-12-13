@@ -18,9 +18,9 @@ export const GET = withApi(async () => {
 export const POST = withApi(async (req: Request) => {
   const userId = await requireUserId();
   const body = createPlanSchema.safeParse(await req.json().catch(() => null));
-  if (!body.success) throw new ApiError("invalid_plan", "Please choose the days, weather and occasion.", 400);
+  if (!body.success) throw new ApiError("invalid_plan", "Choose the days, weather and occasion.", 400);
   if (!(await consumeQuota(userId, "suggestions"))) {
-    throw new ApiError("daily_limit", "You've planned a lot of outfits today. Please try again tomorrow.", 429);
+    throw new ApiError("daily_limit", "Daily plan limit reached. Try tomorrow.", 429);
   }
   return NextResponse.json({ plan: await createPlan(userId, body.data) }, { status: 201 });
 });

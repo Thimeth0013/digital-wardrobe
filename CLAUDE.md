@@ -79,5 +79,7 @@ Two server flows carry the app:
 - "Use whole photo" is `PATCH /api/items/:id { useWholePhoto: true }`. It re-crops from `sourcePhotoUrl` and drops `sourceBox`. Deleting an item removes its crops; the shared source photo goes only with the last item that uses it.
 - Next 16 keeps visited pages mounted but hidden, so browser tests must target visible, named elements (the grid is `list` "Your clothes"; the tab bar is also a `ul.grid`).
 - API errors use the shape `{ error: { code, message } }`, with messages in plain words.
+- Copy (owner's rule): short and plain. Say what it is, with no adjectives, no filler and no "Please", e.g. "Plan not found.", "Photo is too big.", "Swipe a plan left to delete it." Read every new string against this.
+- Plan cards in "Your plans" use `SwipeToDelete`: tap opens the plan; swiping left past the Delete label (96px) opens the delete confirmation straight away, with no hold and no half-open state.
 - UI: tap targets 48px or more, base font 16px or more, and keyboard input only for place search (spec section 8).
 - Environment variables are listed in spec section 10. `.env.example` is the committed template with blank values; real values go only in `.env.local`. `MONGODB_URI` must name the database in its path (`/wardrobe`), because `getDb()` uses the URI's database.

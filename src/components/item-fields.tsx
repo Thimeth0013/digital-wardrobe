@@ -302,7 +302,7 @@ export function ColourPicker({
 
   return (
     <div className={cn("flex flex-col gap-4", pinFooter && "min-h-full")}>
-      <p className="text-base text-muted-foreground">Tap one colour, or a few if it has more than one.</p>
+      <p className="text-base text-muted-foreground">Tap one or more colours.</p>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [&>*]:shrink-0" role="group" aria-label="Colour family">
         {PALETTE.map((f) => (
           <Chip key={f.id} selected={f.id === familyId} onClick={() => setFamilyId(f.id)}>
@@ -359,7 +359,7 @@ export function ColourPicker({
               </span>
             </>
           ) : (
-            <span className="text-muted-foreground">No colour picked yet</span>
+            <span className="text-muted-foreground">No colour picked</span>
           )}
         </p>
         <Button type="button" size="xl" disabled={picked.length === 0} onClick={save}>

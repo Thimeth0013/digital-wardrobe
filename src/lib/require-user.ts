@@ -6,6 +6,6 @@ import { auth } from "@/lib/auth";
 export async function requireUserId(): Promise<string> {
   const session = await auth();
   const userId = session?.user?.id;
-  if (!userId) throw new ApiError("unauthorized", "Please sign in again.", 401);
+  if (!userId) throw new ApiError("unauthorized", "Sign in again.", 401);
   return userId;
 }

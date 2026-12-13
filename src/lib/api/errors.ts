@@ -22,7 +22,7 @@ export class ApiError extends Error {
 export function toErrorResponse(err: unknown) {
   if (err instanceof ApiError) return apiError(err.code, err.message, err.status);
   console.error("unhandled API error", err);
-  return apiError("internal", "Something went wrong. Please try again.", 500);
+  return apiError("internal", "Something went wrong. Try again.", 500);
 }
 
 /** Wrap a route handler so thrown errors become `{ error: { code, message } }` responses. */

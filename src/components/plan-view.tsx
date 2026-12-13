@@ -57,7 +57,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
         ))}
       </div>
     );
-  if (error || !data) return <div className="flex flex-col gap-4">{back}<p role="alert">{error?.message ?? "That plan no longer exists."}</p></div>;
+  if (error || !data) return <div className="flex flex-col gap-4">{back}<p role="alert">{error?.message ?? "Plan not found."}</p></div>;
 
   const { plan, items } = data;
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -78,7 +78,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
         )}
         {!plan.aiUsed && (
           <p className="mt-2 rounded-2xl bg-card px-4 py-3 text-base">
-            The AI was busy, so these were picked by matching rules alone.
+            Picked without AI.
           </p>
         )}
       </div>
@@ -91,12 +91,11 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
           </div>
           {day.relaxed && (
             <p className="text-base text-muted-foreground">
-              Not many of your clothes are marked for {LABELS.occasion[day.settings.occasion].toLowerCase()}, so some
-              ideas use other pieces.
+              Few {LABELS.occasion[day.settings.occasion].toLowerCase()} clothes, so others are included.
             </p>
           )}
           {day.outfits.length === 0 && (
-            <p className="rounded-[20px] bg-card p-4 text-base">Nothing in your wardrobe suits this day yet.</p>
+            <p className="rounded-[20px] bg-card p-4 text-base">No outfits for this day.</p>
           )}
           {day.outfits.map((outfit, i) => {
             const pieces = ordered(outfit.itemIds.map((id) => byId.get(id)).filter((x): x is ItemDto => !!x));
@@ -121,7 +120,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
                     ))}
                   </ul>
                   {outfit.repeated && (
-                    <p className="text-sm text-muted-foreground">Repeats a top used elsewhere in this plan: there weren&apos;t enough to go round.</p>
+                    <p className="text-sm text-muted-foreground">Top repeated from another day.</p>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 px-1.5">
@@ -181,7 +180,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
           if (!o) remove.reset();
         }}
         title="Delete this plan?"
-        description={`${plan.place || "This plan"} and its outfits will be deleted. Your clothes stay in your wardrobe.`}
+        description={`${plan.place || "This plan"} will be deleted.`}
         confirmLabel="Delete plan"
         pending={remove.isPending}
         error={remove.error?.message}

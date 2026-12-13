@@ -2,9 +2,12 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { usePlans } from "@/hooks/use-plans";
+import { useState } from "react";
+import { useDeletePlan, usePlans, type PlanDto } from "@/hooks/use-plans";
+import { ConfirmDialog } from "./confirm-dialog";
 import { PlannerForm } from "./planner-form";
 import { PlanView } from "./plan-view";
+import { SwipeToDelete } from "./swipe-to-delete";
 
 /** The Outfit tab: plan form and recent plans, or one plan (?plan=<id>). */
 export function OutfitScreen() {
@@ -13,6 +16,8 @@ export function OutfitScreen() {
   const pathname = usePathname();
   const planId = params.get("plan");
   const { data: plans } = usePlans();
+  const remove = useDeletePlan();
+  const [toDelete, setToDelete] = useState<PlanDto | null>(null);
 
   if (planId) return <PlanView planId={planId} onBack={() => router.push(pathname)} />;
 
@@ -27,11 +32,11 @@ export function OutfitScreen() {
             {plans.map((p) => {
               const outfits = p.days.reduce((n, d) => n + d.outfits.length, 0);
               return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => router.push(`${pathname}?plan=${p.id}`)}
-                    className="flex min-h-16 w-full items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+                <li key={p.id} className="animate-in duration-300 fade-in">
+                  <SwipeToDelete
+                    label={`${p.place || "Outfit plan"}, ${p.days.length} ${p.days.length === 1 ? "day" : "days"}`}
+                    onOpen={() => router.push(`${pathname}?plan=${p.id}`)}
+                    onRequestDelete={() => setToDelete(p)}
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-base font-semibold">{p.place || "Outfit plan"}</span>
@@ -43,13 +48,29 @@ export function OutfitScreen() {
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                       <ArrowUpRight className="size-4" aria-hidden />
                     </span>
-                  </button>
+                  </SwipeToDelete>
                 </li>
               );
             })}
           </ul>
+          <p className="text-sm text-muted-foreground">Swipe a plan left to delete it.</p>
         </section>
       )}
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(o) => {
+          if (!o) {
+            setToDelete(null);
+            remove.reset();
+          }
+        }}
+        title="Delete this plan?"
+        description={`${toDelete?.place || "This plan"} will be deleted.`}
+        confirmLabel="Delete plan"
+        pending={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={() => toDelete && remove.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })}
+      />
     </div>
   );
 }

@@ -48,7 +48,6 @@ export function WardrobeGrid() {
       {items && items.length === 0 && (
         <div className="flex flex-col items-start gap-4 rounded-[28px] bg-card p-6">
           <p className="text-xl font-semibold">Nothing in here yet.</p>
-          <p className="text-base text-muted-foreground">Add a few pieces and they&apos;ll show up here.</p>
           <Link
             href="/add"
             className="inline-flex h-14 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground"

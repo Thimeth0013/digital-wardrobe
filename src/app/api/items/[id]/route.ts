@@ -7,7 +7,7 @@ import { itemPatchSchema } from "@/lib/wardrobe/api-schemas";
 
 export const maxDuration = 60;
 
-const notFound = () => new ApiError("not_found", "That item no longer exists.", 404);
+const notFound = () => new ApiError("not_found", "Item not found.", 404);
 
 /** Edit fields, confirm a draft (status: "active"), change status, or "Use whole photo". */
 export const PATCH = withApi(async (req: Request, ctx: RouteContext<"/api/items/[id]">) => {

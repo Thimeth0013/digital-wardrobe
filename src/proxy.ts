@@ -12,7 +12,7 @@ export default auth((req) => {
     case "allow":
       return NextResponse.next();
     case "unauthorized":
-      return apiError("unauthorized", "Please sign in again.", 401);
+      return apiError("unauthorized", "Sign in again.", 401);
     case "redirect":
       return NextResponse.redirect(new URL(decision.to, req.nextUrl.origin));
   }

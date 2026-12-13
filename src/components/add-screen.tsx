@@ -11,7 +11,7 @@ import { IndeterminateBar, Spinner } from "./spinner";
 const STATUS_TEXT: Record<UploadEntry["status"], string> = {
   waiting: "Waiting…",
   preparing: "Getting ready…",
-  finding: "Finding clothes… about 20 seconds",
+  finding: "Finding clothes…",
   done: "Done",
   empty: "",
   failed: "",
@@ -48,7 +48,7 @@ export function AddScreen() {
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-xl font-semibold">Choose photos</span>
-            <span className="text-base text-primary-foreground/70">One photo can hold several pieces. The AI finds each one.</span>
+            <span className="text-base text-primary-foreground/70">The AI finds each piece.</span>
           </span>
         </button>
         <button
@@ -61,7 +61,7 @@ export function AddScreen() {
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-xl font-semibold">Add by hand</span>
-            <span className="text-base text-muted-foreground">Answer a few quick questions.</span>
+            <span className="text-base text-muted-foreground">Answer a few questions.</span>
           </span>
         </button>
       </div>

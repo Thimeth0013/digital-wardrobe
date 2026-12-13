@@ -130,7 +130,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           value={place}
           onChange={(e) => setPlace(e.target.value)}
           maxLength={80}
-          placeholder="Optional, like Jaffna or a wedding"
+          placeholder="Optional"
           className="h-14 rounded-full bg-secondary px-5 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-foreground/25"
         />
       </label>
@@ -205,7 +205,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           onChange={(e) => setWishes(e.target.value)}
           maxLength={MAX_WISHES}
           rows={2}
-          placeholder="Optional, like long sleeves in the morning"
+          placeholder="Optional, e.g. long sleeves"
           className="resize-none rounded-[20px] bg-secondary px-5 py-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-foreground/25"
         />
       </label>
@@ -216,11 +216,11 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           className="animate-in duration-300 fade-in zoom-in-95"
           title="Planning your outfits"
           steps={[
-            "Checking what suits the weather…",
-            "Matching colours and patterns…",
-            "Asking the AI to pick the best…",
-            "Writing why each one works…",
-            "This can take up to 40 seconds",
+            "Checking the weather…",
+            "Matching colours…",
+            "Asking the AI…",
+            "Writing reasons…",
+            "Up to 40 seconds",
           ]}
         />
       ) : (

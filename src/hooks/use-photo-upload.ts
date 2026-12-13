@@ -20,8 +20,8 @@ export type UploadEntry = {
 
 const EMPTY_MESSAGES: Record<EmptyReason, string> = {
   none_found: "No clothes found in this photo.",
-  ai_busy: "Couldn't read this photo just now.",
-  ai_quota: "The free AI limit for today is used up. Try again tomorrow, or add items by hand.",
+  ai_busy: "Couldn't read this photo.",
+  ai_quota: "Daily AI limit reached. Add by hand or try tomorrow.",
 };
 
 type PhotoResponse = { items: ItemDto[]; emptyReason?: EmptyReason };
@@ -58,7 +58,7 @@ export function usePhotoUpload() {
         const message =
           err instanceof UnsupportedPhotoError || err instanceof ApiClientError
             ? err.message
-            : "Something went wrong with this photo.";
+            : "Upload failed.";
         update(id, { status: "failed", message });
       }
     },
