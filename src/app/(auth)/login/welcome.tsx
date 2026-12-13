@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { GarmentTile } from "@/components/garment-tile";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LoginForm } from "./login-form";
@@ -79,9 +78,9 @@ export function Welcome() {
       <Slide
         visual={
           <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
-            <GarmentTile item={{ category: "dress", color: "green", colorHex: "#5e7a5a" }} className="row-span-2" iconClassName="size-1/2" />
-            <GarmentTile item={{ category: "tshirt", color: "beige" }} iconClassName="size-1/2" />
-            <GarmentTile item={{ category: "trousers", color: "navy" }} iconClassName="size-1/2" />
+            <Photo src="/intro/white-tee-jeans.webp" className="row-span-2" eager />
+            <Photo src="/intro/green-shirt.webp" eager />
+            <Photo src="/intro/relaxed.webp" eager />
           </div>
         }
         title="Your wardrobe on your phone."
@@ -96,14 +95,12 @@ export function Welcome() {
 
       <Slide
         visual={
-          <div className="flex h-full flex-col justify-center">
-            <div className="flex flex-col gap-4 rounded-[28px] bg-card p-2.5 pb-5">
-              <div className="grid grid-cols-3 gap-2">
-                <GarmentTile item={{ category: "shirt", color: "lightblue", colorHex: "#b9d8f0" }} className="aspect-square" iconClassName="size-2/3" />
-                <GarmentTile item={{ category: "chinos", color: "beige", colorHex: "#c19a6b" }} className="aspect-square" iconClassName="size-2/3" />
-                <GarmentTile item={{ category: "blazer", color: "navy", colorHex: "#1e2a4a" }} className="aspect-square" iconClassName="size-2/3" />
-              </div>
-              <p className="px-2 text-lg leading-snug font-semibold">Linen shirt with chinos, for work.</p>
+          <div className="relative h-full">
+            <Photo src="/intro/hoodie-jacket.webp" className="h-full rounded-[28px]" />
+            {/* A plan card on the photo: what the Outfit tab gives you. */}
+            <div className="absolute inset-x-3 bottom-3 flex flex-col gap-0.5 rounded-[20px] bg-card/95 px-4 py-3 backdrop-blur">
+              <span className="text-sm text-muted-foreground">Day 1, cool, casual</span>
+              <span className="text-base leading-snug font-semibold">Hoodie and leather jacket.</span>
             </div>
           </div>
         }
@@ -119,7 +116,8 @@ export function Welcome() {
 
       <Slide
         visual={
-          <div className="flex h-full items-end">
+          <div className="flex h-full flex-col gap-6">
+            <Photo src="/intro/street.webp" className="min-h-0 flex-1 rounded-[28px]" />
             <h1 className="font-script text-[3rem] leading-[1.02] font-normal tracking-normal">
               <span className="font-normal">Know what&apos;s in your wardrobe.</span>{" "}
               <span>Know what to wear.</span>
@@ -171,5 +169,20 @@ function Slide({
         <div className="flex flex-col gap-4">{children}</div>
       </div>
     </section>
+  );
+}
+
+/** Intro photo, cropped to fill its box. Decorative: the headings carry the meaning. */
+function Photo({ src, className, eager }: { src: string; className?: string; eager?: boolean }) {
+  return (
+    // Pre-sized WebP in public/intro; no optimizer needed.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      className={cn("size-full rounded-[20px] bg-secondary object-cover", className)}
+    />
   );
 }
