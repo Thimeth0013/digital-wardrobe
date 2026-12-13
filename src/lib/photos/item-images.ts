@@ -22,13 +22,13 @@ export async function deleteItemImages(userId: string, item: WardrobeItem): Prom
 /** "Use whole photo": re-crop from the stored source photo without a box. */
 export async function useWholePhoto(userId: string, id: string): Promise<WardrobeItem> {
   const item = await getItem(userId, id);
-  if (!item) throw new ApiError("not_found", "That item no longer exists.", 404);
+  if (!item) throw new ApiError("not_found", "Item not found.", 404);
   if (!item.sourcePhotoUrl) {
     throw new ApiError("no_source_photo", "This item wasn't added from a photo.", 409);
   }
 
   const res = await fetch(item.sourcePhotoUrl);
-  if (!res.ok) throw new ApiError("source_photo_missing", "We couldn't find the original photo.", 410);
+  if (!res.ok) throw new ApiError("source_photo_missing", "Original photo not found.", 410);
   const { image, thumb } = await cropGarment(await normalizePhoto(Buffer.from(await res.arrayBuffer())), null);
   const [newImage, newThumb] = await Promise.all([putImage(userId, image), putImage(userId, thumb)]);
 
@@ -39,7 +39,7 @@ export async function useWholePhoto(userId: string, id: string): Promise<Wardrob
   });
   if (!updated) {
     await Promise.allSettled([deleteImage(userId, newImage.url), deleteImage(userId, newThumb.url)]);
-    throw new ApiError("not_found", "That item no longer exists.", 404);
+    throw new ApiError("not_found", "Item not found.", 404);
   }
   const old = [item.imageUrl, item.thumbUrl].filter((u): u is string => Boolean(u));
   await Promise.allSettled(old.map((url) => deleteImage(userId, url)));

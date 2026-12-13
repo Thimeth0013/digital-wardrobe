@@ -1,4 +1,4 @@
-import type { Candidate, DaySettings } from "./types";
+import type { Candidate, DaySettings, EngineItem } from "./types";
 
 /** Compact LLM input (spec 5.3 step 5): one line per candidate, request-local numbers, no ids. */
 
@@ -29,5 +29,30 @@ export function compactPlan(
     lines.push(`Day ${i + 1} (${weatherWords(settings)}; ${settings.occasion}; choose ${settings.count}):`);
     for (const c of shown) lines.push(`#${n++} ${c.items.map((it) => it.compactLine).join(" + ")}`);
   });
+  return lines.join("\n");
+}
+
+/** Compact LLM input for replacing one outfit: the day, what's being replaced, what's taken, the options. */
+export function compactSwap(opts: {
+  place?: string;
+  wishes?: string;
+  dayNumber: number;
+  settings: DaySettings;
+  current: EngineItem[];
+  otherOutfits: EngineItem[][];
+  options: Candidate[];
+}): string {
+  const line = (items: EngineItem[]) => items.map((i) => i.compactLine).join(" + ");
+  const lines: string[] = [];
+  if (opts.place) lines.push(`Trip: ${opts.place}`);
+  if (opts.wishes) lines.push(`Their ideas: ${opts.wishes.replace(/\s+/g, " ")}`);
+  lines.push(`Day ${opts.dayNumber} (${weatherWords(opts.settings)}; ${opts.settings.occasion})`);
+  if (opts.current.length) lines.push(`Replacing: ${line(opts.current)}`);
+  if (opts.otherOutfits.length) {
+    lines.push("Already in the plan:");
+    for (const o of opts.otherOutfits) lines.push(`- ${line(o)}`);
+  }
+  lines.push("Choose 1:");
+  opts.options.forEach((c, i) => lines.push(`#${i + 1} ${line(c.items)}`));
   return lines.join("\n");
 }

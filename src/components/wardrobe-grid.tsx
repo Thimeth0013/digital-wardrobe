@@ -6,43 +6,24 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useItems } from "@/hooks/use-items";
 import { itemDetail, itemName } from "@/lib/wardrobe/describe";
-import type { Group } from "@/lib/wardrobe/enums";
-import { Chip } from "./chip";
 import { GarmentTile } from "./garment-tile";
 import { ItemSheet } from "./item-sheet";
+import { WardrobeFilters, type WardrobeFilter } from "./wardrobe-filters";
 import { Skeleton } from "./spinner";
-
-const FILTERS: Array<{ label: string; group?: Group }> = [
-  { label: "All" },
-  { label: "Tops", group: "top" },
-  { label: "Bottoms", group: "bottom" },
-  { label: "Outer", group: "outer" },
-  { label: "Dresses", group: "onepiece" },
-  { label: "Other", group: "other" },
-];
 
 export function WardrobeGrid() {
   const { data: items, isPending, error, refetch } = useItems(["active", "laundry"]);
-  const [filter, setFilter] = useState<Group | undefined>();
+  const [filter, setFilter] = useState<WardrobeFilter>({});
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const shown = (items ?? []).filter((i) => !filter || i.group === filter);
+  const shown = (items ?? []).filter(
+    (i) => (!filter.group || i.group === filter.group) && (!filter.category || i.category === filter.category),
+  );
   const open = items?.find((i) => i.id === openId) ?? null;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Show">
-        {FILTERS.map((f) => (
-          <Chip
-            key={f.label}
-            selected={filter === f.group}
-            onClick={() => setFilter(f.group)}
-            className={filter === f.group ? "shrink-0" : "shrink-0 bg-card"}
-          >
-            {f.label}
-          </Chip>
-        ))}
-      </div>
+      {items && items.length > 0 && <WardrobeFilters items={items} value={filter} onChange={setFilter} />}
 
       {isPending && (
         <div className="grid grid-cols-2 gap-3" role="status" aria-label="Loading your wardrobe">
@@ -67,7 +48,6 @@ export function WardrobeGrid() {
       {items && items.length === 0 && (
         <div className="flex flex-col items-start gap-4 rounded-[28px] bg-card p-6">
           <p className="text-xl font-semibold">Nothing in here yet.</p>
-          <p className="text-base text-muted-foreground">Add a few pieces and they&apos;ll show up here.</p>
           <Link
             href="/add"
             className="inline-flex h-14 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground"

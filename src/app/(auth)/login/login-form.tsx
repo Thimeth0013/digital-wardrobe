@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "./actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  AccessDenied: "This Google account can't use the app yet. Ask the person who set it up to add your email.",
+  AccessDenied: "This account isn't allowed yet. Ask to be added.",
 };
-const FALLBACK_ERROR = "Signing in didn't work. Please try again.";
+const FALLBACK_ERROR = "Sign-in failed. Try again.";
 
 export function LoginForm() {
   const params = useSearchParams();

@@ -28,7 +28,7 @@ export async function ingestPhoto(userId: string, upload: Buffer): Promise<Inges
   try {
     photo = await normalizePhoto(upload);
   } catch {
-    throw new ApiError("unreadable_photo", "We couldn't open that photo. Please try a different one.", 422);
+    throw new ApiError("unreadable_photo", "Couldn't open this photo.", 422);
   }
 
   let tagged: Awaited<ReturnType<typeof tagPhoto>>;

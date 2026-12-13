@@ -12,12 +12,13 @@ export default auth((req) => {
     case "allow":
       return NextResponse.next();
     case "unauthorized":
-      return apiError("unauthorized", "Please sign in again.", 401);
+      return apiError("unauthorized", "Sign in again.", 401);
     case "redirect":
       return NextResponse.redirect(new URL(decision.to, req.nextUrl.origin));
   }
 });
 
 export const config = {
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  // Static files (images, icons, fonts) are public: the login page itself needs them.
+  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?|otf|ttf)$).*)"],
 };

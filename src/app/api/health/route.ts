@@ -11,6 +11,6 @@ export async function GET() {
     return NextResponse.json({ ok: true, db: db.databaseName });
   } catch (err) {
     console.error("health: database ping failed", err);
-    return apiError("db_unavailable", "We can't reach the wardrobe database right now.", 503);
+    return apiError("db_unavailable", "Can't reach the database.", 503);
   }
 }

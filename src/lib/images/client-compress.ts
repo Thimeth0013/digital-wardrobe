@@ -24,7 +24,7 @@ export function isHeic(file: Pick<File, "type" | "name">): boolean {
 export async function compressPhoto(file: File): Promise<File> {
   if (isHeic(file)) {
     throw new UnsupportedPhotoError(
-      "This photo is in the iPhone HEIC format, which we can't read yet. Please choose a different photo.",
+      "HEIC photos aren't supported yet.",
     );
   }
   if (!file.type.startsWith("image/")) {

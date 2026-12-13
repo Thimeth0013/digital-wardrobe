@@ -19,7 +19,7 @@ export default function WardrobePage() {
 
 function HomeHeader({ name, image }: { name?: string | null; image?: string | null }) {
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex items-center justify-between gap-4">
       <Greeting name={name?.split(" ")[0]} />
       <ProfileButton name={name} image={image} />
     </div>

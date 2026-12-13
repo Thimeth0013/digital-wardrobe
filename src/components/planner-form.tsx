@@ -57,9 +57,22 @@ function OccasionPicker({ value, onChange, inset }: { value: Occasion; onChange:
   );
 }
 
-function CountPicker({ max, value, onChange, label }: { max: number; value: number; onChange: (n: number) => void; label: string }) {
+/** Number circles in one row; the row scrolls sideways if they don't all fit. */
+function CountPicker({
+  max,
+  value,
+  onChange,
+  label,
+  inset,
+}: {
+  max: number;
+  value: number;
+  onChange: (n: number) => void;
+  label: string;
+  inset: "card" | "panel";
+}) {
   return (
-    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(max, 3)}, minmax(0, 1fr))` }} role="group" aria-label={label}>
+    <ScrollRow label={label} inset={inset}>
       {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
         <button
           key={n}
@@ -67,14 +80,14 @@ function CountPicker({ max, value, onChange, label }: { max: number; value: numb
           aria-pressed={value === n}
           onClick={() => onChange(n)}
           className={cn(
-            "flex h-12 min-w-0 items-center justify-center rounded-full text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25",
+            "flex size-12 items-center justify-center rounded-full text-base font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-foreground/25",
             value === n ? "bg-primary text-primary-foreground" : "bg-secondary",
           )}
         >
           {n}
         </button>
       ))}
-    </div>
+    </ScrollRow>
   );
 }
 
@@ -117,13 +130,13 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           value={place}
           onChange={(e) => setPlace(e.target.value)}
           maxLength={80}
-          placeholder="Optional, like Jaffna or a wedding"
+          placeholder="Optional"
           className="h-14 rounded-full bg-secondary px-5 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-foreground/25"
         />
       </label>
 
       <Section title="How many days?">
-        <CountPicker max={MAX_DAYS} value={dayCount} onChange={setDayCount} label="Days" />
+        <CountPicker inset="card" max={MAX_DAYS} value={dayCount} onChange={setDayCount} label="Days" />
       </Section>
 
       <button
@@ -142,7 +155,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
       {!advanced ? (
         <>
           <Section title="Outfits per day">
-            <CountPicker max={MAX_PER_DAY} value={base.count} onChange={(count) => setBase({ ...base, count })} label="Outfits per day" />
+            <CountPicker inset="card" max={MAX_PER_DAY} value={base.count} onChange={(count) => setBase({ ...base, count })} label="Outfits per day" />
           </Section>
           <Section title="Weather">
             <WeatherPicker inset="card" value={base.weather} onChange={(weather) => setBase({ ...base, weather })} />
@@ -170,7 +183,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
               {openDay === i && (
                 <div className="flex flex-col gap-5 bg-card px-4 py-4">
                   <Section title="Outfits">
-                    <CountPicker max={MAX_PER_DAY} value={d.count} onChange={(count) => setDay(i, { ...d, count })} label={`Day ${i + 1} outfits`} />
+                    <CountPicker inset="panel" max={MAX_PER_DAY} value={d.count} onChange={(count) => setDay(i, { ...d, count })} label={`Day ${i + 1} outfits`} />
                   </Section>
                   <Section title="Weather">
                     <WeatherPicker inset="panel" value={d.weather} onChange={(weather) => setDay(i, { ...d, weather })} />
@@ -192,7 +205,7 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           onChange={(e) => setWishes(e.target.value)}
           maxLength={MAX_WISHES}
           rows={2}
-          placeholder="Optional, like long sleeves in the morning"
+          placeholder="Optional, e.g. long sleeves"
           className="resize-none rounded-[20px] bg-secondary px-5 py-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-foreground/25"
         />
       </label>
@@ -203,11 +216,11 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           className="animate-in duration-300 fade-in zoom-in-95"
           title="Planning your outfits"
           steps={[
-            "Checking what suits the weather…",
-            "Matching colours and patterns…",
-            "Asking the AI to pick the best…",
-            "Writing why each one works…",
-            "This can take up to 40 seconds",
+            "Checking the weather…",
+            "Matching colours…",
+            "Asking the AI…",
+            "Writing reasons…",
+            "Up to 40 seconds",
           ]}
         />
       ) : (

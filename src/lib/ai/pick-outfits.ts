@@ -70,3 +70,31 @@ export async function pickOutfits(compact: string, dayCount: number): Promise<{ 
   for (const d of data.days) if (d.day >= 1 && d.day <= dayCount) picks[d.day - 1].push(...d.picks);
   return { picks, quota: false };
 }
+
+const SWAP_PROMPT = `You are a friendly stylist replacing one outfit in someone's plan.
+Each numbered line is an option: pieces joined by +, coded as above (T top, B bottom, O outer layer, P one-piece, X traditional wear; then type/colour/pattern/fabric/sleeves or length/b<breathability 1-5>).
+Choose exactly one option that suits the day's weather and occasion, looks good together, and is clearly different from the outfit being replaced and from the outfits already in the plan.
+If they wrote their own ideas, follow them as far as the options allow.
+Write a reason of at most 15 words in plain, warm language.`;
+
+const swapSchema = z.object({ n: z.int().min(1), reason: z.string() });
+const SWAP_BUDGET_MS = 30_000;
+
+/** One LLM call to pick a replacement outfit. Returns null when the AI is unavailable (caller falls back). */
+export async function pickReplacement(compact: string): Promise<{ pick: Pick | null; quota: boolean }> {
+  try {
+    const raw = await generateJson({
+      model: textModel(),
+      temperature: 0.5,
+      thinkingLevel: ThinkingLevel.LOW,
+      schema: swapSchema,
+      timeoutMs: SWAP_BUDGET_MS,
+      parts: [{ text: `${SWAP_PROMPT}\n\n${compact}` }],
+    });
+    const parsed = swapSchema.safeParse(raw);
+    return { pick: parsed.success ? parsed.data : null, quota: false };
+  } catch (err) {
+    console.error("pick-replacement failed:", err instanceof Error ? err.message : err);
+    return { pick: null, quota: err instanceof AiQuotaError };
+  }
+}

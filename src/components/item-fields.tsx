@@ -266,90 +266,73 @@ function OccasionPicker({ values, onChange }: { values: Values; onChange: OnChan
   );
 }
 
-const MAX_MIXED = 4;
+const MAX_COLOURS = 4;
 
 /**
- * Plain (one shade) or Mixed (2-4 shades, main first). Shades come in short families shown one
- * at a time. Every pick saves exact hexes; the named colours are derived from them.
+ * Tap one shade for a plain piece, or several (up to 4, main first) for a mixed one; no mode to
+ * choose. Shades come in short families shown one at a time. A button confirms, saving exact hexes;
+ * the named colours are derived from them.
  */
-export function ColourPicker({ values, onChange }: { values: Values; onChange: OnChange }) {
+export function ColourPicker({
+  values,
+  onChange,
+  pinFooter = false,
+}: {
+  values: Values;
+  onChange: OnChange;
+  /** In a full-screen step: keep the "Use this colour" card at the bottom of the screen. */
+  pinFooter?: boolean;
+}) {
   const current = shadeOf(values.colorHex);
   const startFamily = PALETTE.find((f) => f.shades.some((s) => s.id === current?.id)) ?? PALETTE[0];
   const [familyId, setFamilyId] = useState(startFamily.id);
-  const [mode, setMode] = useState<"plain" | "mixed">(values.accentHexes?.length ? "mixed" : "plain");
-  const [mixed, setMixed] = useState<string[]>(
-    values.accentHexes?.length && values.colorHex ? [values.colorHex, ...values.accentHexes] : [],
+  const [picked, setPicked] = useState<string[]>(
+    values.colorHex && current ? [values.colorHex, ...(values.accentHexes ?? [])] : [],
   );
   const family = PALETTE.find((f) => f.id === familyId) ?? PALETTE[0];
 
-  const pick = (hex: string) => {
-    if (mode === "plain") {
-      const shade = shadeOf(hex)!;
-      onChange({ colorHex: hex, color: shade.base, accentHexes: null });
-      return;
-    }
-    setMixed((list) =>
-      list.includes(hex) ? list.filter((h) => h !== hex) : list.length < MAX_MIXED ? [...list, hex] : list,
+  const toggle = (hex: string) =>
+    setPicked((list) =>
+      list.includes(hex) ? list.filter((h) => h !== hex) : list.length < MAX_COLOURS ? [...list, hex] : list,
     );
-  };
-  const saveMixed = () => {
-    const [main, ...rest] = mixed;
-    onChange({ colorHex: main, color: shadeOf(main)!.base, accentHexes: rest });
+  const save = () => {
+    const [main, ...rest] = picked;
+    onChange({ colorHex: main, color: shadeOf(main)!.base, accentHexes: rest.length ? rest : null });
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Plain or mixed">
-        {(["plain", "mixed"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            onClick={() => setMode(m)}
-            className={cn(
-              "flex h-12 items-center justify-center rounded-full text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-foreground/25",
-              mode === m ? "bg-primary text-primary-foreground" : "text-foreground",
-            )}
-          >
-            {m === "plain" ? "Plain" : "Mixed"}
-          </button>
-        ))}
-      </div>
-      {mode === "mixed" && (
-        <p className="text-base text-muted-foreground">
-          Pick 2 to {MAX_MIXED} colours, the main one first.
-        </p>
-      )}
-
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Colour family">
+    <div className={cn("flex flex-col gap-4", pinFooter && "min-h-full")}>
+      <p className="text-base text-muted-foreground">Tap one or more colours.</p>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [&>*]:shrink-0" role="group" aria-label="Colour family">
         {PALETTE.map((f) => (
-          <Chip key={f.id} selected={f.id === familyId} onClick={() => setFamilyId(f.id)} className="shrink-0">
+          <Chip key={f.id} selected={f.id === familyId} onClick={() => setFamilyId(f.id)}>
             {f.label}
           </Chip>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-x-2 gap-y-3">
         {family.shades.map((shade) => {
-          const order = mixed.indexOf(shade.hex);
-          const selected = mode === "plain" ? current?.id === shade.id && !values.accentHexes?.length : order >= 0;
+          const order = picked.indexOf(shade.hex);
+          const selected = order >= 0;
           return (
             <button
               key={shade.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => pick(shade.hex)}
+              onClick={() => toggle(shade.hex)}
               className="flex min-h-16 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
             >
               <span
                 aria-hidden
                 className={cn(
-                  "relative flex size-11 items-center justify-center rounded-full border border-foreground/15",
+                  "relative flex size-11 items-center justify-center rounded-full border border-foreground/15 transition-shadow",
                   selected && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
                 )}
                 style={{ background: shade.hex }}
               >
-                {mode === "mixed" && order >= 0 && (
-                  <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                {/* Order only matters once there's more than one: the first is the main colour. */}
+                {picked.length > 1 && selected && (
+                  <span className="flex size-6 animate-in items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground duration-200 zoom-in-50">
                     {order + 1}
                   </span>
                 )}
@@ -360,25 +343,29 @@ export function ColourPicker({ values, onChange }: { values: Values; onChange: O
         })}
       </div>
 
-      {mode === "mixed" && (
-        <div className="flex flex-col gap-3 rounded-[20px] bg-secondary p-4">
-          <p className="flex items-center gap-2 text-base">
-            {mixed.length > 0 ? (
-              <>
-                <Swatch color="grey" hex={mixed[0]} accentHexes={mixed.slice(1)} className="size-6" />
-                <span className="font-semibold">
-                  {colorLabel({ color: shadeOf(mixed[0])!.base, colorHex: mixed[0], accentHexes: mixed.slice(1) })}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">No colours picked yet</span>
-            )}
-          </p>
-          <Button type="button" size="xl" disabled={mixed.length < 2} onClick={saveMixed}>
-            Use these colours
-          </Button>
-        </div>
-      )}
+      <div
+        className={cn(
+          "flex flex-col gap-3 rounded-[20px] bg-secondary p-4",
+          // Sits at the bottom, and stays there while the swatches scroll.
+          pinFooter && "sticky bottom-0 mt-auto shadow-[0_-12px_16px_-4px_var(--card)]",
+        )}
+      >
+        <p className="flex min-h-6 items-center gap-2 text-base">
+          {picked.length > 0 ? (
+            <>
+              <Swatch color="grey" hex={picked[0]} accentHexes={picked.slice(1)} className="size-6" />
+              <span className="font-semibold">
+                {colorLabel({ color: shadeOf(picked[0])!.base, colorHex: picked[0], accentHexes: picked.slice(1) })}
+              </span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">No colour picked</span>
+          )}
+        </p>
+        <Button type="button" size="xl" disabled={picked.length === 0} onClick={save}>
+          {picked.length > 1 ? "Use these colours" : "Use this colour"}
+        </Button>
+      </div>
     </div>
   );
 }

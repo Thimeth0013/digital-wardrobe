@@ -11,7 +11,7 @@ import { IndeterminateBar, Spinner } from "./spinner";
 const STATUS_TEXT: Record<UploadEntry["status"], string> = {
   waiting: "Waiting…",
   preparing: "Getting ready…",
-  finding: "Finding clothes… about 20 seconds",
+  finding: "Finding clothes…",
   done: "Done",
   empty: "",
   failed: "",
@@ -25,7 +25,7 @@ export function AddScreen() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <h1 className="text-[2rem] leading-tight font-semibold">Add clothes</h1>
+        <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">Add clothes</h1>
         <input
           ref={input}
           type="file"
@@ -48,7 +48,7 @@ export function AddScreen() {
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-xl font-semibold">Choose photos</span>
-            <span className="text-base text-primary-foreground/70">One photo can hold several pieces. The AI finds each one.</span>
+            <span className="text-base text-primary-foreground/70">The AI finds each piece.</span>
           </span>
         </button>
         <button
@@ -61,7 +61,7 @@ export function AddScreen() {
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-xl font-semibold">Add by hand</span>
-            <span className="text-base text-muted-foreground">Answer a few quick questions.</span>
+            <span className="text-base text-muted-foreground">Answer a few questions.</span>
           </span>
         </button>
       </div>
@@ -72,22 +72,33 @@ export function AddScreen() {
             {upload.entries.map((e) => (
               <li
                 key={e.id}
-                className="flex min-h-16 animate-in items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3 duration-300 fade-in slide-in-from-bottom-2"
+                className="flex min-h-16 animate-in items-start gap-3 rounded-[20px] bg-card px-4 py-3 duration-300 fade-in slide-in-from-bottom-2"
               >
                 <StatusIcon status={e.status} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-muted-foreground">{e.file.name}</span>
-                  <span className="block text-base font-medium">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1.5">
+                  <span className="truncate text-sm text-muted-foreground">{e.file.name}</span>
+                  <span className="text-base leading-snug font-medium">
                     {e.status === "done"
                       ? `Found ${e.found} ${e.found === 1 ? "piece" : "pieces"}`
                       : (e.message ?? STATUS_TEXT[e.status])}
                   </span>
-                  {(e.status === "preparing" || e.status === "finding") && <IndeterminateBar className="mt-2" />}
-                </span>
-                {(e.status === "failed" || e.status === "empty") && (
-                  <Button size="xl" variant="outline" className="h-12 shrink-0" onClick={() => upload.retry(e.id)}>
-                    <RotateCcw aria-hidden /> Try again
-                  </Button>
+                  {(e.status === "preparing" || e.status === "finding") && <IndeterminateBar />}
+                  {/* Out of AI for today: retrying can't help, adding by hand can. */}
+                  {e.status === "empty" && e.reason === "ai_quota" && (
+                    <Button variant="outline" className="h-12 self-start rounded-full px-5 text-base" onClick={() => setManual(true)}>
+                      <PenLine aria-hidden /> Add by hand
+                    </Button>
+                  )}
+                </div>
+                {(e.status === "failed" || (e.status === "empty" && e.reason !== "ai_quota")) && (
+                  <button
+                    type="button"
+                    aria-label={`Try again: ${e.file.name}`}
+                    onClick={() => upload.retry(e.id)}
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+                  >
+                    <RotateCcw className="size-5" aria-hidden />
+                  </button>
                 )}
               </li>
             ))}

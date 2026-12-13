@@ -16,12 +16,14 @@ export type UploadEntry = {
   status: UploadStatus;
   found?: number;
   message?: string;
+  /** Why nothing came back, so the row can offer the right action. */
+  reason?: EmptyReason;
 };
 
 const EMPTY_MESSAGES: Record<EmptyReason, string> = {
   none_found: "No clothes found in this photo.",
-  ai_busy: "Couldn't read this photo just now.",
-  ai_quota: "The free AI limit for today is used up. Try again tomorrow, or add items by hand.",
+  ai_busy: "Couldn't read this photo.",
+  ai_quota: "Daily AI limit reached. Add by hand or try tomorrow.",
 };
 
 type PhotoResponse = { items: ItemDto[]; emptyReason?: EmptyReason };
@@ -42,7 +44,7 @@ export function usePhotoUpload() {
     async (id: string) => {
       const file = files.current.get(id)!;
       try {
-        update(id, { status: "preparing", message: undefined });
+        update(id, { status: "preparing", message: undefined, reason: undefined });
         const compressed = await compressPhoto(file);
         update(id, { status: "finding" });
         const form = new FormData();
@@ -51,14 +53,15 @@ export function usePhotoUpload() {
         if (res.items.length > 0) {
           update(id, { status: "done", found: res.items.length });
         } else {
-          update(id, { status: "empty", message: EMPTY_MESSAGES[res.emptyReason ?? "none_found"] });
+          const reason = res.emptyReason ?? "none_found";
+          update(id, { status: "empty", reason, message: EMPTY_MESSAGES[reason] });
         }
         invalidate();
       } catch (err) {
         const message =
           err instanceof UnsupportedPhotoError || err instanceof ApiClientError
             ? err.message
-            : "Something went wrong with this photo.";
+            : "Upload failed.";
         update(id, { status: "failed", message });
       }
     },

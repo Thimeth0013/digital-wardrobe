@@ -17,17 +17,17 @@ export const POST = withApi(async (req: Request) => {
   const form = await req.formData().catch(() => null);
   const file = form?.get("photo");
   if (!(file instanceof File) || file.size === 0) {
-    throw new ApiError("no_photo", "Please choose a photo to upload.", 400);
+    throw new ApiError("no_photo", "Choose a photo.", 400);
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new ApiError("photo_too_large", "That photo is too big. Please try a smaller one.", 413);
+    throw new ApiError("photo_too_large", "Photo is too big.", 413);
   }
   if (!ACCEPTED_TYPES.has(file.type)) {
-    throw new ApiError("unsupported_photo", "Please choose a JPEG, PNG or WebP photo.", 415);
+    throw new ApiError("unsupported_photo", "Use a JPEG, PNG or WebP photo.", 415);
   }
 
   if (!(await consumeQuota(userId, "photos"))) {
-    throw new ApiError("daily_limit", "You've added a lot of photos today. Please try again tomorrow.", 429);
+    throw new ApiError("daily_limit", "Daily photo limit reached. Try tomorrow.", 429);
   }
 
   const result = await ingestPhoto(userId, Buffer.from(await file.arrayBuffer()));

@@ -16,7 +16,7 @@ export const GET = withApi(async (req: Request) => {
 export const POST = withApi(async (req: Request) => {
   const userId = await requireUserId();
   const body = createItemSchema.safeParse(await req.json().catch(() => null));
-  if (!body.success) throw new ApiError("invalid_item", "Please pick a type, colour, pattern and fabric.", 400);
+  if (!body.success) throw new ApiError("invalid_item", "Pick a type, colour, pattern and fabric.", 400);
   const [item] = await insertItems(userId, [{ ...body.data, status: "active" }]);
   return NextResponse.json({ item }, { status: 201 });
 });
