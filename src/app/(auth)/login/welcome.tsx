@@ -80,7 +80,7 @@ export function Welcome() {
           <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
             <Photo src="/intro/white-tee-jeans.webp" className="row-span-2" eager />
             <Photo src="/intro/green-shirt.webp" eager />
-            <Photo src="/intro/relaxed.webp" eager />
+            <Photo src="/intro/black-hat.webp" eager />
           </div>
         }
         title="Your wardrobe on your phone."
@@ -95,14 +95,7 @@ export function Welcome() {
 
       <Slide
         visual={
-          <div className="relative h-full">
-            <Photo src="/intro/hoodie-jacket.webp" className="h-full rounded-[28px]" />
-            {/* A plan card on the photo: what the Outfit tab gives you. */}
-            <div className="absolute inset-x-3 bottom-3 flex flex-col gap-0.5 rounded-[20px] bg-card/95 px-4 py-3 backdrop-blur">
-              <span className="text-sm text-muted-foreground">Day 1, cool, casual</span>
-              <span className="text-base leading-snug font-semibold">Hoodie and leather jacket.</span>
-            </div>
-          </div>
+          <Photo src="/intro/hoodie-jacket.webp" className="rounded-[28px]" />
         }
         title="Plan your outfits."
         text="Pick the days, weather and occasion. Get outfits from your clothes."
@@ -117,11 +110,15 @@ export function Welcome() {
       <Slide
         visual={
           <div className="flex h-full flex-col gap-6">
-            <Photo src="/intro/street.webp" className="min-h-0 flex-1 rounded-[28px]" />
-            <h1 className="font-script text-[3rem] leading-[1.02] font-normal tracking-normal">
-              <span className="font-normal">Know what&apos;s in your wardrobe.</span>{" "}
-              <span>Know what to wear.</span>
-            </h1>
+            {/* Editorial overlap: a tall photo, and a smaller one over its lower corner. */}
+            <div className="relative min-h-0 flex-1">
+              <Photo src="/intro/street.webp" className="absolute inset-y-0 left-0 w-[72%] rounded-[28px]" />
+              <Photo
+                src="/intro/graphic-tee.webp"
+                className="absolute right-0 bottom-0 h-[60%] w-[50%] rounded-[24px] ring-[6px] ring-background"
+              />
+            </div>
+            <h1 className="font-script text-[3.25rem] leading-[1] font-normal tracking-normal">Know what to wear.</h1>
           </div>
         }
       >
