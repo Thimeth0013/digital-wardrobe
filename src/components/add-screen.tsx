@@ -25,7 +25,7 @@ export function AddScreen() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <h1 className="font-script text-[2.25rem] leading-tight font-semibold">Add clothes</h1>
+        <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">Add clothes</h1>
         <input
           ref={input}
           type="file"

@@ -120,9 +120,9 @@ export function Welcome() {
       <Slide
         visual={
           <div className="flex h-full items-end">
-            <h1 className="font-script text-[2.75rem] leading-[1.05] tracking-tight">
+            <h1 className="font-script text-[3rem] leading-[1.02] font-normal tracking-normal">
               <span className="font-normal">Know what&apos;s in your wardrobe.</span>{" "}
-              <span className="font-semibold">Know what to wear.</span>
+              <span>Know what to wear.</span>
             </h1>
           </div>
         }
@@ -164,7 +164,7 @@ function Slide({
         <div className="min-h-0 flex-1">{visual}</div>
         {title && (
           <div className="flex flex-col gap-2">
-            <h2 className="font-script text-[2.25rem] leading-[1.1] font-semibold tracking-tight">{title}</h2>
+            <h2 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">{title}</h2>
             <p className="text-lg text-muted-foreground">{text}</p>
           </div>
         )}

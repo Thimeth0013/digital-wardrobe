@@ -12,7 +12,7 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-script text-[2.25rem] leading-tight font-semibold">Profile</h1>
+        <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">Profile</h1>
         <Link
           href="/wardrobe"
           aria-label="Back to your wardrobe"

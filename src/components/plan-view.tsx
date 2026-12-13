@@ -67,7 +67,7 @@ export function PlanView({ planId, onBack }: { planId: string; onBack: () => voi
     <div className="flex animate-in flex-col gap-6 duration-500 fade-in">
       {back}
       <div>
-        <h1 className="font-script text-[2.25rem] leading-tight font-semibold">{plan.place || "Your plan"}</h1>
+        <h1 className="font-script text-[2.6rem] leading-[1.05] font-normal tracking-normal">{plan.place || "Your plan"}</h1>
         <p className="text-base text-muted-foreground">
           {plan.days.length} {plan.days.length === 1 ? "day" : "days"}, {total} {total === 1 ? "outfit" : "outfits"}
         </p>

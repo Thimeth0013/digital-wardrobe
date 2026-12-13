@@ -5,10 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Heading font: `font-script` (big headings only; body text stays Manrope). No display font is
- * chosen yet; to add one, put its file in public/fonts/, declare it with @font-face here, and
- * name it first in --font-script below. Check punctuation renders: free demos often swap it for
- * watermarks.
+ * Heading font: `font-script` = Instrument Serif (Google Fonts, loaded in the root layout), for big
+ * headings only; body text stays Manrope. It has a single weight, so serif headings stay
+ * font-normal (no synthetic bold).
  */
 
 @theme {
@@ -39,7 +38,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --font-script: var(--font-sans);
+  --font-script: var(--font-display-serif), var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
