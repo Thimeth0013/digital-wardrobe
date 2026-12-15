@@ -1,6 +1,6 @@
 import "server-only";
 import { shopResponseSchema } from "@/lib/shop/suggestions";
-import { AiQuotaError, generateJson, textModel } from "./gemini";
+import { AiQuotaError, generateJson, textModel, ThinkingLevel } from "./gemini";
 
 const PROMPT = `You are a friendly stylist helping someone decide what clothes to buy.
 They picked pieces they already own (numbered). Suggest 3 to 5 new clothes to buy that style well with those pieces.
@@ -19,6 +19,8 @@ export async function suggestPurchases(compact: string): Promise<{ raw: unknown;
     model,
     temperature: 0.6,
     schema: shopResponseSchema,
+    // Text-only reasoning: low thinking is enough (only photo tagging needs the default) and keeps it fast.
+    thinkingLevel: ThinkingLevel.LOW,
     timeoutMs: BUDGET_MS,
     parts: [{ text: `${PROMPT}\n\n${compact}` }],
   });

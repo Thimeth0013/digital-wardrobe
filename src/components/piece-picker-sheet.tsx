@@ -50,7 +50,7 @@ export function PiecePickerSheet({
               return (
                 <section key={g} className="mb-5 flex flex-col gap-2">
                   <h3 className="text-base font-semibold">{LABELS.group[g]}</h3>
-                  <ul className="grid grid-cols-3 gap-2">
+                  <ul className="grid grid-cols-3 gap-x-5 gap-y-4">
                     {inGroup.map((item) => {
                       const on = draft.includes(item.id);
                       return (
@@ -59,11 +59,14 @@ export function PiecePickerSheet({
                             type="button"
                             aria-pressed={on}
                             onClick={() => toggle(item.id)}
-                            className="flex w-full flex-col gap-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-foreground/25"
+                            className="group flex w-full flex-col gap-2 text-left outline-none"
                           >
                             <GarmentTile
                               item={item}
-                              className={cn("aspect-square w-full transition-shadow", on && "ring-3 ring-foreground ring-offset-2 ring-offset-card")}
+                              className={cn(
+                                "aspect-square w-full ring-offset-2 ring-offset-card transition-shadow",
+                                on ? "ring-2 ring-foreground" : "group-focus-visible:ring-2 group-focus-visible:ring-foreground/30",
+                              )}
                             >
                               {on && (
                                 <span className="absolute top-1.5 right-1.5 flex size-6 animate-in items-center justify-center rounded-full bg-primary text-primary-foreground duration-200 zoom-in-50">

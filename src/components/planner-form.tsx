@@ -220,7 +220,6 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
             "Matching colours…",
             "Asking the AI…",
             "Writing reasons…",
-            "Up to 40 seconds",
           ]}
         />
       ) : (
