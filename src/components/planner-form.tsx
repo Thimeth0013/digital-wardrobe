@@ -217,10 +217,14 @@ export function PlannerForm({ onCreated }: { onCreated: (id: string) => void }) 
           title="Planning your outfits"
           steps={[
             "Checking the weather…",
+            "Looking through your clothes…",
+            "Checking the occasion…",
+            "Pairing tops and bottoms…",
             "Matching colours…",
-            "Asking the AI…",
+            "Adding layers…",
+            "Keeping each day different…",
+            "Picking the best outfits…",
             "Writing reasons…",
-            "Up to 40 seconds",
           ]}
         />
       ) : (

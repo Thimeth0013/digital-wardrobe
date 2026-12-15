@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Shirt, Sparkles } from "lucide-react";
+import { Plus, Shirt, ShoppingBag, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,46 +9,56 @@ const TABS = [
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { href: "/add", label: "Add", icon: Plus },
   { href: "/outfit", label: "Outfit", icon: Sparkles },
+  { href: "/shop", label: "Shop", icon: ShoppingBag },
 ] as const;
 
 /**
- * Floating pill. One highlight slides under the active tab instead of each tab lighting up,
- * so switching pages reads as a single smooth movement. Labels stay visible: plain words.
+ * Black pill of overlapping round icon buttons. Each circle tucks under the one before it, and the
+ * active tab sits on top as a wider pill that shows its label; the label slides open (max-width +
+ * fade), so switching tabs reads as one movement. A ring in the bar colour outlines each circle so
+ * the overlaps stay visible.
  */
 export function TabBar() {
   const pathname = usePathname();
-  const active = TABS.findIndex(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
 
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
     >
-      <ul className="relative grid w-full max-w-xs grid-cols-3 gap-1 rounded-full bg-primary p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]">
-        {/* Sliding highlight: one third of the inner width, moved by whole cells (cell + gap). */}
-        <span
-          aria-hidden
-          className={cn(
-            "absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem-0.5rem)/3)] rounded-full bg-primary-foreground",
-            "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
-            active < 0 && "opacity-0",
-          )}
-          style={{ transform: `translateX(calc(${Math.max(active, 0)} * (100% + 0.25rem)))` }}
-        />
+      <ul className="flex items-center rounded-full bg-primary p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]">
         {TABS.map(({ href, label, icon: Icon }, i) => {
-          const isActive = i === active;
+          const isActive = pathname === href || pathname.startsWith(`${href}/`);
           return (
-            <li key={href} className="relative z-10">
+            <li
+              key={href}
+              className={cn("relative", i > 0 && "-ml-3")}
+              // Earlier circles sit over later ones; the active pill sits over both neighbours.
+              style={{ zIndex: isActive ? TABS.length + 1 : TABS.length - i }}
+            >
               <Link
                 href={href}
                 aria-current={isActive ? "page" : undefined}
+                aria-label={label}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-primary-foreground",
-                  isActive ? "text-primary" : "text-primary-foreground/70",
+                  "flex h-14 min-w-14 items-center justify-center rounded-full px-4 text-base font-semibold ring-3 ring-primary outline-none",
+                  "transition-[background-color,color,padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  "focus-visible:ring-primary-foreground/60",
+                  isActive
+                    ? "bg-primary-foreground pr-5 text-primary"
+                    : "bg-[color-mix(in_oklab,var(--primary-foreground)_24%,var(--primary))] text-primary-foreground active:bg-[color-mix(in_oklab,var(--primary-foreground)_32%,var(--primary))]",
                 )}
               >
-                <Icon className="size-5" strokeWidth={2.25} aria-hidden />
-                {label}
+                <Icon className="size-6 shrink-0" strokeWidth={2} aria-hidden />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    isActive ? "ml-2 max-w-28 opacity-100" : "ml-0 max-w-0 opacity-0",
+                  )}
+                >
+                  {label}
+                </span>
               </Link>
             </li>
           );

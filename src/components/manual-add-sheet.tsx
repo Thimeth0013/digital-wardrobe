@@ -96,8 +96,14 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && close()}>
-      <SheetContent side="bottom" showCloseButton={false} className="gap-0 rounded-t-[28px] bg-card data-[side=bottom]:h-[96dvh]">
-        <div className="mx-auto flex h-full w-full max-w-md flex-col px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      {/* Hugs each step's content (capped), so short steps leave no gap above their controls.
+          interpolate-size lets the height glide between steps where the browser supports it. */}
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className="gap-0 rounded-t-[28px] bg-card transition-[height] duration-300 ease-out [interpolate-size:allow-keywords] data-[side=bottom]:h-auto data-[side=bottom]:max-h-[92dvh]"
+      >
+        <div className="mx-auto flex max-h-[92dvh] w-full max-w-md flex-col px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -145,7 +151,7 @@ export function ManualAddSheet({ open, onClose }: { open: boolean; onClose: () =
           <div
             key={`body-${step}`}
             className={cn(
-              "mt-5 flex-1 animate-in overflow-x-hidden overflow-y-auto pb-4 duration-300 fade-in",
+              "mt-5 min-h-0 flex-1 animate-in overflow-x-hidden overflow-y-auto pb-4 duration-300 fade-in",
               direction === "forward" ? "slide-in-from-right-6" : "slide-in-from-left-6",
             )}
           >
