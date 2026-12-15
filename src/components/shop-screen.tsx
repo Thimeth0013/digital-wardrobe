@@ -112,7 +112,16 @@ function ShopHome({ onOpen }: { onOpen: (id: string) => void }) {
           <AiWorking
             className="animate-in duration-300 fade-in zoom-in-95"
             title="Finding ideas"
-            steps={["Looking at your pieces…", "Checking your wardrobe…", "Asking the AI…", "Picking new clothes…"]}
+            steps={[
+              "Looking at your pieces…",
+              "Checking your wardrobe…",
+              "Skipping what you own…",
+              "Matching colours…",
+              "Checking the occasion…",
+              "Finding pieces that pair…",
+              "Picking new clothes…",
+              "Writing reasons…",
+            ]}
           />
         ) : (
           <Button

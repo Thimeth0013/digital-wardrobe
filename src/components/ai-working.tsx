@@ -25,7 +25,19 @@ export function AiWorking({ title, steps, className }: { title: string; steps: s
   return (
     <div ref={ref} role="status" aria-live="polite" className={`flex flex-col items-center gap-5 rounded-[28px] bg-secondary px-5 py-7 text-center ${className ?? ""}`}>
       <div aria-hidden className="flex size-24 items-center justify-center">
-        <BotAvatar type="clover" face="mouth" state="working" size={88} interactive={false} />
+        {/* Monochrome like the rest of the app: a white ghost with a black face. Its light theme
+            reads well on both panels (the dark theme dims the body to a muddy grey). */}
+        <BotAvatar
+          type="ghost"
+          face="mouth"
+          state="working"
+          size={88}
+          color="#ffffff"
+          saturation={0.5}
+          ink="#111111"
+          theme="light"
+          interactive={false}
+        />
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-lg font-semibold">{title}</p>
