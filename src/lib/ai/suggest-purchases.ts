@@ -11,20 +11,33 @@ For each suggestion, list which picked pieces (by number) it goes with, and writ
 If they gave an occasion or their own ideas (budget, style, event), follow them.`;
 
 const BUDGET_MS = 45_000;
+/** Retry once only when the first attempt failed fast (busy model, per-minute limit), never after a long wait. */
+const RETRY_IF_FAILED_WITHIN_MS = 12_000;
+const RETRY_DELAY_MS = 1_500;
 
-/** One Gemini call for purchase ideas. Throws on failure (AiQuotaError when the quota is used up). */
+/** One Gemini call for purchase ideas, retried once on a fast failure. Throws on failure (AiQuotaError when the quota is used up). */
 export async function suggestPurchases(compact: string): Promise<{ raw: unknown; model: string }> {
   const model = textModel();
-  const raw = await generateJson({
-    model,
-    temperature: 0.6,
-    schema: shopResponseSchema,
-    // Text-only reasoning: low thinking is enough (only photo tagging needs the default) and keeps it fast.
-    thinkingLevel: ThinkingLevel.LOW,
-    timeoutMs: BUDGET_MS,
-    parts: [{ text: `${PROMPT}\n\n${compact}` }],
-  });
-  return { raw, model };
+  const started = Date.now();
+  const attempt = (timeoutMs: number) =>
+    generateJson({
+      model,
+      temperature: 0.6,
+      schema: shopResponseSchema,
+      // Text-only reasoning: low thinking is enough and keeps it fast.
+      thinkingLevel: ThinkingLevel.LOW,
+      timeoutMs,
+      parts: [{ text: `${PROMPT}\n\n${compact}` }],
+    });
+  try {
+    return { raw: await attempt(BUDGET_MS), model };
+  } catch (err) {
+    const elapsed = Date.now() - started;
+    if (err instanceof AiQuotaError || elapsed >= RETRY_IF_FAILED_WITHIN_MS) throw err;
+    console.error("suggest-purchases failed", elapsed, "ms, retrying:", err instanceof Error ? err.message : err);
+    await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    return { raw: await attempt(BUDGET_MS - elapsed - RETRY_DELAY_MS), model };
+  }
 }
 
 export { AiQuotaError };
